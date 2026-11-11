@@ -7,7 +7,8 @@ namespace ZiYueBot.Core;
 /// </summary>
 public enum Platform
 {
-    QQ,
+    QqVanilla,
+    QqPublic,
     Discord,
 
     /// <summary>
@@ -33,12 +34,12 @@ public abstract class Context
     public abstract Platform Platform { get; }
     public abstract EventType EventType { get; }
     public abstract string UserName { get; }
-    public abstract ulong UserId { get; }
+    public abstract long UserId { get; }
 
     /// <summary>
     /// 是否拥有群聊/频道的管理权限。在 QQ 为管理员，在 Discord 则为“踢除、批准和拒绝成员”权限。
     /// </summary>
-    public abstract bool HasChannelAdmin { get; }
+    public abstract bool HasChannelAdmin { get; internal set; }
 
     public bool IsSponsor
     {
@@ -56,5 +57,5 @@ public abstract class Context
 
     public Task SendMessage(string text) => SendMessage([new TextMessageEntity(text)]);
 
-    public abstract Task<string> FetchUserName(ulong userId);
+    public abstract Task<string> FetchUserName(long userId);
 }

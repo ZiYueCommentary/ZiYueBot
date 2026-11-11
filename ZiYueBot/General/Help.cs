@@ -19,8 +19,6 @@ public class Help : Command
                                           在线文档：https://docs.ziyuebot.cn/general/help
                                           """;
 
-    public override Platform[] SupportedPlatform => [Platform.Discord, Platform.QQ];
-
     public override async Task Invoke(Context context, MessageChain arg)
     {
         Logger.Info(

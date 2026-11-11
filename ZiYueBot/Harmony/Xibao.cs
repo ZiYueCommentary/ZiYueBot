@@ -6,7 +6,7 @@ namespace ZiYueBot.Harmony;
 
 public class Xibao : Command
 {
-    private static readonly SKFont Font = new SKFont(SKTypeface.FromFile("resources/HarmonyOS.ttf"), 100);
+    private static readonly SKFont Font = new(SKTypeface.FromFile("resources/HarmonyOS.ttf"), 100);
     private static readonly SKBitmap ImageXibao = SKBitmap.Decode("resources/xibao.jpg");
     private static readonly SKBitmap ImageBeibao = SKBitmap.Decode("resources/beibao.jpg");
     private static readonly ILog Logger = LogManager.GetLogger("喜报");

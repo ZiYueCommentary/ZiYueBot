@@ -5,15 +5,21 @@ using ZiYueBot.Utils;
 
 namespace ZiYueBot.Discord;
 
-public class DiscordContext(EventType eventType, string userName, ulong userId, SocketSlashCommand socket) : Context
+public class DiscordContext(EventType eventType, string userName, long userId, SocketSlashCommand socket) : Context
 {
     public override Platform Platform => Platform.Discord;
     public override EventType EventType { get; } = eventType;
     public override string UserName { get; } = userName;
-    public override ulong UserId { get; } = userId;
-    public override bool HasChannelAdmin => EventType == EventType.GroupMessage &&
-                                     ZiYueBot.Instance.Discord.GetGuild(Socket.GuildId!.Value).GetUser(UserId)
-                                         .GuildPermissions.KickMembers;
+    public override long UserId { get; } = userId;
+
+    public override bool HasChannelAdmin
+    {
+        get =>
+            EventType == EventType.GroupMessage && ZiYueBot.Instance.Discord.GetGuild(Socket.GuildId!.Value)
+                .GetUser((ulong)UserId)
+                .GuildPermissions.KickMembers;
+        internal set { }
+    }
 
     public SocketSlashCommand Socket { get; } = socket;
 
@@ -35,7 +41,7 @@ public class DiscordContext(EventType eventType, string userName, ulong userId, 
                 {
                     TextMessageEntity text => text.Text,
                     PingMessageEntity ping =>
-                        $" {Socket.Channel.GetUserAsync(ping.UserId).GetAwaiter().GetResult().Mention} ",
+                        $" {Socket.Channel.GetUserAsync((ulong)ping.UserId).GetAwaiter().GetResult().Mention} ",
                     _ => throw new InvalidDataException()
                 };
             });
@@ -44,7 +50,7 @@ public class DiscordContext(EventType eventType, string userName, ulong userId, 
 
         if (_firstInvoke)
         {
-            FileAttachment[] imageArray = [..images];
+            FileAttachment[] imageArray = [.. images];
 
             if (imageArray.Length > 0)
             {
@@ -63,9 +69,9 @@ public class DiscordContext(EventType eventType, string userName, ulong userId, 
         await Socket.Channel.SendFilesAsync(images, textContent);
     }
 
-    public override async Task<string> FetchUserName(ulong userId)
+    public override async Task<string> FetchUserName(long userId)
     {
-        IUser? user = await Socket.Channel.GetUserAsync(userId);
+        IUser? user = await Socket.Channel.GetUserAsync((ulong)userId);
         if (user is not null) return user.GlobalName;
 
         DiscordHandler.Logger.Warn($"用户信息获取失败：{userId}");

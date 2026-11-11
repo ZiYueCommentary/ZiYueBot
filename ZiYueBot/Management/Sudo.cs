@@ -43,7 +43,7 @@ public class Sudo : Command
         await privilegeCommand.PrivilegedInvoke(context, argChain);
     }
 
-    protected static async Task WriteLog(ulong userId, string command, Result result)
+    protected static async Task WriteLog(long userId, string command, Result result)
     {
         await using MySqlCommand query = new MySqlCommand(
             $"INSERT INTO sudo_logs VALUE(now(), {userId}, @command, '{result:G}')",

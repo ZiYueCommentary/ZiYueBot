@@ -2,11 +2,11 @@ using System.Text.Json.Nodes;
 using ZiYueBot.Core;
 using ZiYueBot.Utils;
 
-namespace ZiYueBot.QQ;
+namespace ZiYueBot.QQ.Vanilla;
 
 public static class Parser
 {
-    public static MessageChain ParseMessage(JsonNode node, out MessageChain? forwardMessage, QqContext? context = null)
+    public static MessageChain ParseMessage(JsonNode node, out MessageChain? forwardMessage, QqVanillaContext? context = null)
     {
         MessageChain chain = [];
         forwardMessage = null;
@@ -18,7 +18,7 @@ public static class Parser
                 case "reply":
                 {
                     if (context is not null)
-                        forwardMessage = QqContext.FetchMessageContent(segment["data"]!["id"]!.GetValue<string>(), out _);
+                        forwardMessage = QqVanillaContext.FetchMessageContent(segment["data"]!["id"]!.GetValue<string>(), out _);
                     break;
                 }
                 case "text":
@@ -34,7 +34,7 @@ public static class Parser
                 case "at":
                 {
                     string qq = segment["data"]!["qq"]!.GetValue<string>();
-                    chain.Add(new PingMessageEntity(qq == "all" ? 0 : ulong.Parse(qq)));
+                    chain.Add(new PingMessageEntity(qq == "all" ? 0 : long.Parse(qq)));
                     break;
                 }
             }

@@ -34,7 +34,7 @@ public class BaLogo : Command
             return;
         }
 
-        List<string> args = context.Platform == Platform.QQ
+        List<string> args = context.Platform == Platform.QqVanilla
             ? CommandLineParser.SplitCommandLine(arg.ToString(context)).ToList()
             : [arg[0].ToString(context), arg[1].ToString(context)];
 

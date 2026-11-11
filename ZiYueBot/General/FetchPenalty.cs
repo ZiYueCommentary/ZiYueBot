@@ -2,7 +2,7 @@ using log4net;
 using MySql.Data.MySqlClient;
 using ZiYueBot.Core;
 using ZiYueBot.Discord;
-using ZiYueBot.QQ;
+using ZiYueBot.QQ.Vanilla;
 
 namespace ZiYueBot.General;
 
@@ -38,8 +38,8 @@ public class FetchPenalty : Command
         Logger.Info($"调用者：{context.UserName} ({context.UserId})，参数：{arg.Flatten()}");
         _ = UpdateInvokeRecords(context.UserId);
 
-        ulong userId = arg.Count > 0 ? ((PingMessageEntity)arg[0]).UserId : context.UserId;
-        ulong channelId = context is QqContext qq ? qq.SourceUni : ((DiscordContext)context).Socket.GuildId!.Value;
+        long userId = arg.Count > 0 ? ((PingMessageEntity)arg[0]).UserId : context.UserId;
+        ulong channelId = context is QqVanillaContext qq ? qq.SourceUni : ((DiscordContext)context).Socket.GuildId!.Value;
         int penaltyCount = 0;
         string penalty = "\n";
         await using (MySqlCommand query = new MySqlCommand(

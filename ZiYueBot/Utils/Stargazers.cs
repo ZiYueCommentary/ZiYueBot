@@ -21,7 +21,7 @@ public static partial class Stargazers
         return reader.Read() ? reader.GetInt32("count") : 0;
     }
 
-    public static string AddStargazer(ulong userId, string userName, int bottleId, bool fromReaction)
+    public static string AddStargazer(long userId, string userName, int bottleId, bool fromReaction)
     {
         Logger.Info($"{userId} 星标了 {bottleId} 号云瓶");
         {

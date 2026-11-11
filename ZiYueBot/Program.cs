@@ -30,7 +30,7 @@ internal static class Program
         try
         {
             await bot.StartAsync();
-            await bot.WaitAsync();
+            await Task.Delay(Timeout.Infinite);
         }
         catch (Exception e)
         {

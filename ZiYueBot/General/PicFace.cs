@@ -6,7 +6,7 @@ namespace ZiYueBot.General;
 public class PicFace : Command
 {
     public static readonly ILog Logger = LogManager.GetLogger("表情转图片");
-    public static readonly ISet<ulong> Users = new HashSet<ulong>();
+    public static readonly ISet<long> Users = new HashSet<long>();
 
     public override string Id => "表情转图片";
 
@@ -20,7 +20,7 @@ public class PicFace : Command
                                           在线文档：https://docs.ziyuebot.cn/general/picface
                                           """;
 
-    public override Platform[] SupportedPlatform => [Platform.QQ];
+    public override Platform[] SupportedPlatform => [Platform.QqVanilla];
 
     public override async Task Invoke(Context context, MessageChain arg)
     {

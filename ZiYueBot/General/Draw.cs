@@ -11,6 +11,7 @@ public class Draw : Command
 {
     private static readonly ILog Logger = LogManager.GetLogger("绘画");
     private static readonly string JudgeSystemPrompt;
+    private static readonly HttpClient Client = new();
 
     static Draw()
     {
@@ -95,7 +96,6 @@ public class Draw : Command
 
     private static JsonNode PostRequest(string prompt)
     {
-        using HttpClient client = new HttpClient();
         using HttpRequestMessage request =
             new HttpRequestMessage(HttpMethod.Post,
                 $"https://{ZiYueBot.Instance.Config.BailianApiEndpoint}/api/v1/services/aigc/multimodal-generation/generation");
@@ -128,7 +128,7 @@ public class Draw : Command
             Encoding.UTF8,
             "application/json");
         request.Content = content;
-        using HttpResponseMessage response = client.SendAsync(request).GetAwaiter().GetResult();
+        using HttpResponseMessage response = Client.SendAsync(request).GetAwaiter().GetResult();
         response.EnsureSuccessStatusCode();
         string res = response.Content.ReadAsStringAsync().GetAwaiter().GetResult();
         if (res == "") throw new TimeoutException();

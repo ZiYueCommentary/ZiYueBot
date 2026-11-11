@@ -14,8 +14,8 @@ namespace ZiYueBot.Utils;
 public static class WebUtils
 {
     private static readonly ILog Logger = LogManager.GetLogger("网络");
-    public static readonly HttpClient Client = new HttpClient();
-    private static readonly CosXmlServer Cos = new CosXmlServer(
+    public static readonly HttpClient Client = new();
+    private static readonly CosXmlServer Cos = new(
         new CosXmlConfig.Builder().SetRegion(ZiYueBot.Instance.Config.AssetsUploadRegion).Build(),
         new DefaultQCloudCredentialProvider(ZiYueBot.Instance.Config.AssetsUploadSecretId,
             ZiYueBot.Instance.Config.AssetsUploadSecretKey, 600));

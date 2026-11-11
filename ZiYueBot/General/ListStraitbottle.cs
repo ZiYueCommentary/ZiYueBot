@@ -41,7 +41,7 @@ public class ListStraitbottle : Command
         int self = 0;
         while (reader.Read())
         {
-            if (reader.GetUInt64("userid") == context.UserId) self++;
+            if (reader.GetInt64("userid") == context.UserId) self++;
             if (reader.GetBoolean("fromDiscord") ^ context.Platform == Platform.Discord) pickable++;
             i++;
         }

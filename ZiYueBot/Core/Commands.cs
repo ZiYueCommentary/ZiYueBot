@@ -85,7 +85,7 @@ public static class Commands
         }
     }
 
-    public static async Task CheckPenalty(Context context, ulong userId)
+    public static async Task CheckPenalty(Context context, long userId)
     {
         await using MySqlCommand sqlCommand = new MySqlCommand(
             $"SELECT * FROM penalty WHERE userid = {userId} AND removed = false AND already_read = false",
@@ -169,6 +169,7 @@ public static class Commands
         RegisterCommand(new Penalty());
         RegisterCommand(new PublicPenalty());
         RegisterCommand(new Shutdown());
+        RegisterCommand(new Connect());
 
         LoadAliases();
     }

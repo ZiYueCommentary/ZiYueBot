@@ -2,7 +2,6 @@
 using Discord.Net.WebSockets;
 using Discord.WebSocket;
 using ZiYueBot.Discord;
-using ZiYueBot.QQ;
 using log4net;
 using System.Net;
 using System.Net.WebSockets;
@@ -10,6 +9,8 @@ using System.Text.Json;
 using Discord.Net.Rest;
 using MySql.Data.MySqlClient;
 using ZiYueBot.Core;
+using ZiYueBot.QQ.Public;
+using ZiYueBot.QQ.Vanilla;
 
 namespace ZiYueBot;
 
@@ -18,14 +19,13 @@ public class ZiYueBot
     private static readonly ILog Logger = LogManager.GetLogger("主程序");
     public static ZiYueBot Instance { get; private set; } = null!;
 
-    public ClientWebSocket QqEvent { get; }
-    public ClientWebSocket QqApi { get; }
-    public uint QqUserId { get; private set; }
+    public ClientWebSocket QqVanillaEvent { get; }
+    public ClientWebSocket QqVanillaApi { get; }
+    public uint QqVanillaUserId { get; private set; }
+    public ClientWebSocket QqPublic { get; }
     public DiscordSocketClient Discord { get; }
 
     public readonly Config Config;
-
-    private Task? _eventTask;
 
     private ZiYueBot()
     {
@@ -34,11 +34,13 @@ public class ZiYueBot
             Config = JsonSerializer.Deserialize<Config>(stream);
         }
 
-        QqEvent = new ClientWebSocket();
-        QqEvent.Options.SetRequestHeader("Authorization", "Bearer " + Config.QqEventAuthenticate);
+        QqVanillaEvent = new ClientWebSocket();
+        QqVanillaEvent.Options.SetRequestHeader("Authorization", "Bearer " + Config.QqEventAuthenticate);
 
-        QqApi = new ClientWebSocket();
-        QqApi.Options.SetRequestHeader("Authorization", "Bearer " + Config.QqApiAuthenticate);
+        QqVanillaApi = new ClientWebSocket();
+        QqVanillaApi.Options.SetRequestHeader("Authorization", "Bearer " + Config.QqApiAuthenticate);
+        
+        QqPublic = new ClientWebSocket();
 
         Discord = new DiscordSocketClient(new DiscordSocketConfig
         {
@@ -58,27 +60,29 @@ public class ZiYueBot
         return Instance;
     }
 
-    private async Task ConnectQqWebSocketAsync()
+    private async Task ConnectQqVanillaAsync()
     {
         await Task.WhenAll(
-            QqEvent.ConnectAsync(new Uri(Config.QqEventEndpoint), CancellationToken.None),
-            QqApi.ConnectAsync(new Uri(Config.QqApiEndpoint), CancellationToken.None));
+            QqVanillaEvent.ConnectAsync(new Uri(Config.QqEventEndpoint), CancellationToken.None),
+            QqVanillaApi.ConnectAsync(new Uri(Config.QqApiEndpoint), CancellationToken.None));
 
-        await QqApi.SendAsync("{\"action\": \"get_login_info\"}"u8.ToArray(),
+        await QqVanillaApi.SendAsync("{\"action\": \"get_login_info\"}"u8.ToArray(),
             WebSocketMessageType.Text, true, CancellationToken.None);
 
         Memory<byte> buffer = new byte[4096];
-        ValueWebSocketReceiveResult result = await QqApi.ReceiveAsync(buffer, CancellationToken.None);
+        ValueWebSocketReceiveResult result = await QqVanillaApi.ReceiveAsync(buffer, CancellationToken.None);
 
         using JsonDocument qqUserInfoDocument = JsonDocument.Parse(buffer[..result.Count]);
         JsonElement qqUserInfo = qqUserInfoDocument.RootElement;
 
         JsonElement data = qqUserInfo.GetProperty("data");
 
-        QqUserId = data.GetProperty("user_id").GetUInt32();
+        QqVanillaUserId = data.GetProperty("user_id").GetUInt32();
         string nickname = data.GetProperty("nickname").GetString() ?? string.Empty;
 
-        Logger.Info($"QQ 连接成功：{nickname} ({QqUserId})");
+        Logger.Info($"QQ 连接成功：{nickname} ({QqVanillaUserId})");
+
+        _ = QqEvents.Initialize();
     }
 
     private async Task ConnectDiscordAsync()
@@ -86,7 +90,7 @@ public class ZiYueBot
         await Discord.LoginAsync(TokenType.Bot, Config.DiscordToken);
         await Discord.StartAsync();
 
-        Logger.Info($"Discord 登录成功");
+        Logger.Info("Discord 登录成功");
     }
 
     private async Task InitializeDatabaseAsync()
@@ -128,22 +132,16 @@ public class ZiYueBot
 
     public Task ReconnectQqWebSocketAsync()
     {
-        return ConnectQqWebSocketAsync();
+        return ConnectQqVanillaAsync();
     }
 
     public async Task StartAsync()
     {
         await InitializeDatabaseAsync();
 
-        await Task.WhenAll(
-            ConnectQqWebSocketAsync(),
-            ConnectDiscordAsync());
-
-        _eventTask = QqEvents.Initialize();
-    }
-
-    public Task WaitAsync()
-    {
-        return _eventTask ?? Task.CompletedTask;
+        await Task.WhenAny(
+            ConnectQqVanillaAsync(),
+            ConnectDiscordAsync(),
+            ApiManager.ConnectQqPublicAsync());
     }
 }

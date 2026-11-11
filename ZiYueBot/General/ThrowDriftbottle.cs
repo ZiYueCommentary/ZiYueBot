@@ -1,11 +1,12 @@
 using log4net;
 using MySql.Data.MySqlClient;
 using ZiYueBot.Core;
+using ZiYueBot.QQ.Public;
 using ZiYueBot.Utils;
 
 namespace ZiYueBot.General;
 
-public partial class ThrowDriftbottle : Command
+public class ThrowDriftbottle : Command
 {
     private static readonly ILog Logger = LogManager.GetLogger("扔云瓶");
 
@@ -25,6 +26,12 @@ public partial class ThrowDriftbottle : Command
 
     public override async Task Invoke(Context context, MessageChain arg)
     {
+        if (context is QqPublicContext)
+        {
+            await context.SendMessage("开放版子悦机器暂不可使用该命令。");
+            return;
+        }
+        
         if (arg.IsEmpty())
         {
             await context.SendMessage("参数数量不足。使用“/help 扔云瓶”查看命令用法。");

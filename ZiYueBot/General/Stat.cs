@@ -150,7 +150,7 @@ public class Stat : Command
 
         await context.SendMessage($"""
                                    {context.UserName} 的统计数据
-                                   平台：{(context.Platform == Platform.Discord ? "Discord" : "QQ")}
+                                   平台：{(context.Platform == Platform.Discord ? "Discord" : (context.Platform == Platform.QqPublic ? "QQ 开放版" : "QQ 纯血版"))}
                                    ID: {context.UserId}
                                    {sponsorStatus ?? "您不是子悦机器的赞助者。"}
                                    {driftbottlesStat ?? "云瓶统计失败，请联系子悦。"}

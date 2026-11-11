@@ -6,14 +6,14 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using ZiYueBot.Core;
 
-namespace ZiYueBot.QQ;
+namespace ZiYueBot.QQ.Vanilla;
 
-public class QqContext(EventType eventType, string userName, ulong userId, uint sourceUin) : Context
+public class QqVanillaContext(EventType eventType, string userName, long userId, uint sourceUin) : Context
 {
-    public override Platform Platform => Platform.QQ;
+    public override Platform Platform => Platform.QqVanilla;
     public override EventType EventType { get; } = eventType;
     public override string UserName { get; } = userName;
-    public override ulong UserId { get; } = userId;
+    public override long UserId { get; } = userId;
 
     public override bool HasChannelAdmin
     {
@@ -34,6 +34,7 @@ public class QqContext(EventType eventType, string userName, ulong userId, uint 
             string role = response["data"]!["role"]!.GetValue<string>();
             return role is "owner" or "admin";
         }
+        internal set { }
     }
 
     /// <summary>
@@ -74,7 +75,7 @@ public class QqContext(EventType eventType, string userName, ulong userId, uint 
         });
     }
 
-    public override async Task<string> FetchUserName(ulong userId)
+    public override async Task<string> FetchUserName(long userId)
     {
         if (userId == 0) return "全体成员";
         try
@@ -98,7 +99,7 @@ public class QqContext(EventType eventType, string userName, ulong userId, uint 
         }
     }
 
-    public static MessageChain FetchMessageContent(string messageId, out ulong authorUserId)
+    public static MessageChain FetchMessageContent(string messageId, out long authorUserId)
     {
         MessageChain message;
         try
@@ -112,7 +113,7 @@ public class QqContext(EventType eventType, string userName, ulong userId, uint 
                 }
             }).GetAwaiter().GetResult();
             message = Parser.ParseMessage(response["data"]!["message"]!, out _);
-            authorUserId = response["data"]!["user_id"]!.GetValue<ulong>();
+            authorUserId = response["data"]!["user_id"]!.GetValue<long>();
         }
         catch (Exception e)
         {
@@ -134,13 +135,13 @@ public class QqContext(EventType eventType, string userName, ulong userId, uint 
                 ArraySegment<byte> bytesToSend = new ArraySegment<byte>(Encoding.UTF8.GetBytes(
                     json.ToJsonString(new JsonSerializerOptions
                         { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping })));
-                await ZiYueBot.Instance.QqApi.SendAsync(bytesToSend, WebSocketMessageType.Text, true,
+                await ZiYueBot.Instance.QqVanillaApi.SendAsync(bytesToSend, WebSocketMessageType.Text, true,
                     CancellationToken.None);
                 StringBuilder builder = new StringBuilder();
                 WebSocketReceiveResult result;
                 do
                 {
-                    result = await ZiYueBot.Instance.QqApi.ReceiveAsync(new ArraySegment<byte>(buffer),
+                    result = await ZiYueBot.Instance.QqVanillaApi.ReceiveAsync(new ArraySegment<byte>(buffer),
                         CancellationToken.None);
                     string chunk = Encoding.UTF8.GetString(buffer, 0, result.Count);
                     builder.Append(chunk);

@@ -3,6 +3,7 @@ using MySql.Data.MySqlClient;
 using ZiYueBot.Core;
 using ZiYueBot.Discord;
 using ZiYueBot.QQ;
+using ZiYueBot.QQ.Vanilla;
 
 namespace ZiYueBot.Management;
 
@@ -39,9 +40,9 @@ public class Penalty : PrivilegeCommand
         Logger.Info($"调用者：{context.UserName} ({context.UserId})，参数：{arg.Flatten()}");
         _ = UpdateInvokeRecords(context.UserId);
 
-        ulong targetUserId = ping.UserId;
-        ulong channelId = context.Platform == Platform.QQ
-            ? ((QqContext)context).SourceUni
+        long targetUserId = ping.UserId;
+        ulong channelId = context.Platform == Platform.QqVanilla
+            ? ((QqVanillaContext)context).SourceUni
             : ((DiscordContext)context).Socket.GuildId!.Value;
         arg.RemoveAt(0);
         string reason = arg.ToString(context).Trim();

@@ -1,4 +1,4 @@
-# 表情转图片 <Badge type="warning" text="仅 QQ" /> {#picface}
+# 表情转图片 <Badge type="warning" text="仅 QQ 纯血版" /> {#picface}
 
 **表情转图片 (PicFace)** 是一个 [一般命令](/general/)，可以将 QQ 中的表情包转换成可以保存至本地的图片。
 

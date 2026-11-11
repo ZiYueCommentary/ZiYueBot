@@ -4,7 +4,7 @@ namespace ZiYueBot.Core;
 
 public abstract class Command
 {
-    public virtual Platform[] SupportedPlatform => [Platform.Discord, Platform.QQ];
+    public virtual Platform[] SupportedPlatform => [Platform.Discord, Platform.QqVanilla, Platform.QqPublic];
 
     /// <summary>
     /// 命令名。
@@ -40,7 +40,7 @@ public abstract class Command
     /// <summary>
     /// 更新数据库里的命令调用记录。这一函数只适用于仅记录调用次数的命令，复杂统计数据要单开数据库表。
     /// </summary>
-    protected async Task UpdateInvokeRecords(ulong userid)
+    protected async Task UpdateInvokeRecords(long userid)
     {
         await using MySqlConnection connection = ZiYueBot.Instance.ConnectDatabase();
         await using MySqlCommand command = new MySqlCommand($"""

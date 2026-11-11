@@ -1,0 +1,60 @@
+using System.Collections.ObjectModel;
+using System.Text.Json.Nodes;
+using ZiYueBot.Core;
+
+namespace ZiYueBot.QQ.Public;
+
+public class QqPublicContext(
+    EventType eventType,
+    string userOpenId,
+    long userId,
+    string userName,
+    string sourceOpenId,
+    JsonNode? mentions) : Context
+{
+    public override Platform Platform => Platform.QqPublic;
+    public override EventType EventType { get; } = eventType;
+    public override string UserName { get; } = userName;
+    public override long UserId { get; } = userId;
+    public string UserOpenId { get; } = userOpenId;
+    public string SourceOpenId { get; } = sourceOpenId;
+    public override bool HasChannelAdmin { get; internal set; }
+    public readonly ReadOnlyDictionary<long, string> MentionedUserNames = InitializeMentionedUserNames(mentions);
+
+    private static ReadOnlyDictionary<long, string> InitializeMentionedUserNames(JsonNode? mentions)
+    {
+        Dictionary<long, string> userNames = [];
+        if (mentions is null) return new ReadOnlyDictionary<long, string>(userNames);
+        foreach (JsonNode? node in mentions.AsArray())
+        {
+            long userId = OpenIdMappings.MappingOpenId(node!["member_openid"]!.GetValue<string>(), OpenIdType.User)
+                .Result;
+            userNames.TryAdd(userId, node["username"]!.GetValue<string>());
+            if (Parser.BotOpenId == string.Empty && node["is_you"]!.GetValue<bool>())
+                Parser.BotOpenId = node["id"]!.GetValue<string>();
+        }
+
+        return new ReadOnlyDictionary<long, string>(userNames);
+    }
+
+    public override async Task SendMessage(MessageChain messageChain)
+    {
+        var url = $"/v2/{(EventType == EventType.DirectMessage ? "users" : "groups")}/{SourceOpenId}/messages";
+        MessageChain chain =
+        [
+            .. messageChain.Select(source => 
+                    source is ImageMessageEntity ? new TextMessageEntity("[图片]") : source)
+                .ToList()
+        ];
+        await ApiManager.SendApiRequest(url, new JsonObject
+        {
+            ["msg_type"] = 0,
+            ["content"] = chain.ToString(this)
+        });
+    }
+
+    public override Task<string> FetchUserName(long userId)
+    {
+        return Task.FromResult(MentionedUserNames.GetValueOrDefault(userId, "[未知用户]"));
+    }
+}

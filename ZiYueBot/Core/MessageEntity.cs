@@ -134,7 +134,7 @@ public record ImageMessageEntity(string Path, string FileName) : IMessageEntity
     }
 }
 
-public record PingMessageEntity(ulong UserId) : IMessageEntity
+public record PingMessageEntity(long UserId) : IMessageEntity
 {
     public MessageEntityType Type => MessageEntityType.Ping;
 

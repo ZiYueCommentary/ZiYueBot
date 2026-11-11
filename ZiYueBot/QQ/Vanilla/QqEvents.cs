@@ -1,4 +1,5 @@
-﻿using System.Net.WebSockets;
+﻿using System.Buffers;
+using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
@@ -7,26 +8,26 @@ using ZiYueBot.Core;
 using ZiYueBot.General;
 using ZiYueBot.Utils;
 
-namespace ZiYueBot.QQ;
+namespace ZiYueBot.QQ.Vanilla;
 
 public static class QqEvents
 {
     internal static readonly ILog Logger = LogManager.GetLogger("QQ 消息解析");
-    private static readonly byte[] MessageBuffer = new byte[4096];
 
     public static async Task Initialize()
     {
-        while (ZiYueBot.Instance.QqEvent.State == WebSocketState.Open)
+        while (ZiYueBot.Instance.QqVanillaEvent.State == WebSocketState.Open)
         {
             try
             {
+                var buffer = ArrayPool<byte>.Shared.Rent(4096);
                 StringBuilder builder = new StringBuilder();
                 WebSocketReceiveResult result;
                 do
                 {
-                    result = await ZiYueBot.Instance.QqEvent.ReceiveAsync(new ArraySegment<byte>(MessageBuffer),
+                    result = await ZiYueBot.Instance.QqVanillaEvent.ReceiveAsync(new ArraySegment<byte>(buffer),
                         CancellationToken.None);
-                    string chunk = Encoding.UTF8.GetString(MessageBuffer, 0, result.Count);
+                    string chunk = Encoding.UTF8.GetString(buffer, 0, result.Count);
                     builder.Append(chunk);
                 } while (!result.EndOfMessage);
 
@@ -40,7 +41,7 @@ public static class QqEvents
                     string emoji = message["likes"]![0]!["emoji_id"]!.ToString();
                     if (emoji is "128077" or "76")
                     {
-                        JsonNode response = await QqContext.SendApiRequest(new JsonObject
+                        JsonNode response = await QqVanillaContext.SendApiRequest(new JsonObject
                         {
                             ["action"] = "get_msg",
                             ["params"] = new JsonObject
@@ -49,10 +50,10 @@ public static class QqEvents
                             }
                         });
                         MessageChain chain = Parser.ParseMessage(response["data"]!["message"]!, out _);
-                        ulong authorUserId = response["data"]!["user_id"]!.GetValue<ulong>();
-                        QqContext context = new QqContext(EventType.GroupMessage, "", userId,
+                        long authorUserId = response["data"]!["user_id"]!.GetValue<long>();
+                        QqVanillaContext context = new QqVanillaContext(EventType.GroupMessage, "", userId,
                             response["data"]!["group_id"]!.GetValue<uint>());
-                        if (authorUserId != ZiYueBot.Instance.QqUserId) continue;
+                        if (authorUserId != ZiYueBot.Instance.QqVanillaUserId) continue;
                         Match match = Stargazers.StargazerRegex().Match(chain.ToString().FirstLine());
                         if (match.Success)
                         {
@@ -73,18 +74,18 @@ public static class QqEvents
                 {
                     case "private":
                     {
-                        QqContext context = new QqContext(EventType.DirectMessage,
+                        QqVanillaContext vanillaContext = new QqVanillaContext(EventType.DirectMessage,
                             message["sender"]!["nickname"]!.GetValue<string>(), userId,
                             message["user_id"]!.GetValue<uint>());
-                        _ = EventHandler(context, message["message"]!);
+                        _ = EventHandler(vanillaContext, message["message"]!);
                         break;
                     }
                     case "group":
                     {
-                        QqContext context = new QqContext(EventType.GroupMessage,
+                        QqVanillaContext vanillaContext = new QqVanillaContext(EventType.GroupMessage,
                             message["sender"]!["nickname"]!.GetValue<string>(), userId,
                             message["group_id"]!.GetValue<uint>());
-                        _ = EventHandler(context, message["message"]!);
+                        _ = EventHandler(vanillaContext, message["message"]!);
                         break;
                     }
                 }
@@ -102,7 +103,7 @@ public static class QqEvents
     /// <summary>
     /// 处理 QQ 消息。
     /// </summary>
-    private static async Task EventHandler(QqContext context, JsonNode node)
+    private static async Task EventHandler(QqVanillaContext context, JsonNode node)
     {
         try
         {
@@ -131,7 +132,7 @@ public static class QqEvents
             // 下面这一段是对 QQ 官方机器人调用方式的兼容。
             // 因为 QQ 官方机器人的调用，必须以 @机器人 为开头，否则无效。
             // 有一些人会用这种格式调用子悦机器，所以顺手兼容一下。
-            if (chain.Count > 1 && chain[0] is PingMessageEntity ping && ping.UserId == ZiYueBot.Instance.QqUserId &&
+            if (chain.Count > 1 && chain[0] is PingMessageEntity ping && ping.UserId == ZiYueBot.Instance.QqVanillaUserId &&
                 chain[1] is TextMessageEntity text)
             {
                 chain.RemoveAt(0);
@@ -146,7 +147,7 @@ public static class QqEvents
             explicitInvoke = commandName.StartsWith('/') || explicitInvoke;
             commandName = commandName.TrimStart('/');
 
-            if (Commands.GetCommand(Platform.QQ, commandName) is null)
+            if (Commands.GetCommand(Platform.QqVanilla, commandName) is null)
             {
                 if (Commands.CheckAlias(commandName, out string prompt))
                 {
@@ -177,7 +178,7 @@ public static class QqEvents
 
             try
             {
-                await Commands.GetCommand(Platform.QQ, commandName)!.Invoke(context, chain);
+                await Commands.GetCommand(Platform.QqVanilla, commandName)!.Invoke(context, chain);
             }
             catch (Exception ex)
             {

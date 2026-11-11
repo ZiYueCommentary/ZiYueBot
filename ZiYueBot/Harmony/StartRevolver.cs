@@ -4,6 +4,8 @@ using MySql.Data.MySqlClient;
 using ZiYueBot.Core;
 using ZiYueBot.Discord;
 using ZiYueBot.QQ;
+using ZiYueBot.QQ.Public;
+using ZiYueBot.QQ.Vanilla;
 
 namespace ZiYueBot.Harmony;
 
@@ -43,7 +45,7 @@ public class RevolverRound
 
 public class StartRevolver : Command
 {
-    internal static readonly ConcurrentDictionary<ulong, RevolverRound> Revolvers = [];
+    internal static readonly ConcurrentDictionary<long, RevolverRound> Revolvers = [];
     private static readonly ILog Logger = LogManager.GetLogger("开始俄罗斯轮盘");
 
     public override string Id => "开始俄罗斯轮盘";
@@ -67,9 +69,7 @@ public class StartRevolver : Command
             return;
         }
 
-        ulong channelId;
-        if (context is DiscordContext discord) channelId = (ulong)discord.Socket.ChannelId!;
-        else channelId = ((QqContext)context).SourceUni;
+        long channelId = await GetChannelId(context);
 
         if (!RateLimit.TryPassRateLimit(Id, channelId, TimeSpan.FromSeconds(30)))
         {
@@ -95,13 +95,12 @@ public class StartRevolver : Command
         await context.SendMessage("俄罗斯轮盘开始了，今天轮到谁倒霉呢");
     }
 
-    public static async Task UpdateRevolverRecords(ulong userId, string column)
+    public static async Task UpdateRevolverRecords(long userId, string column)
     {
         await using MySqlConnection connection = ZiYueBot.Instance.ConnectDatabase();
         try
         {
-            await using MySqlCommand insert =
-                new MySqlCommand(
+            await using MySqlCommand insert = new(
                     $"INSERT INTO revolver (userid, first_invoke, last_invoke) VALUE ({userId}, now(), now())",
                     connection);
             await insert.ExecuteNonQueryAsync();
@@ -111,10 +110,20 @@ public class StartRevolver : Command
             // ignored
         }
 
-        await using MySqlCommand update =
-            new MySqlCommand(
+        await using MySqlCommand update = new(
                 $"UPDATE revolver SET last_invoke = now(), {column} = {column} + 1 WHERE userid = {userId}",
                 connection);
         await update.ExecuteNonQueryAsync();
+    }
+
+    public static async Task<long> GetChannelId(Context context)
+    {
+        return context switch
+        {
+            DiscordContext discordContext=>(long)discordContext.Socket.ChannelId!,
+            QqVanillaContext qqVanillaContext => qqVanillaContext.SourceUni,
+            QqPublicContext qqPublicContext => await OpenIdMappings.MappingOpenId(qqPublicContext.SourceOpenId, OpenIdType.Group),
+            _ => throw new ArgumentOutOfRangeException(nameof(context), context, null)
+        };
     }
 }

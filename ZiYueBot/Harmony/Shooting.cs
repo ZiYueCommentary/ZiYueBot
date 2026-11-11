@@ -3,6 +3,7 @@ using MySql.Data.MySqlClient;
 using ZiYueBot.Core;
 using ZiYueBot.Discord;
 using ZiYueBot.QQ;
+using ZiYueBot.QQ.Vanilla;
 
 namespace ZiYueBot.Harmony;
 
@@ -39,9 +40,7 @@ public class Shooting : Command
             return;
         }
 
-        ulong channelId;
-        if (context is DiscordContext discord) channelId = (ulong)discord.Socket.ChannelId!;
-        else channelId = ((QqContext)context).SourceUni;
+        long channelId = await StartRevolver.GetChannelId(context);
 
         if (!RateLimit.TryPassRateLimit(Id, channelId, TimeSpan.FromSeconds(3)))
         {

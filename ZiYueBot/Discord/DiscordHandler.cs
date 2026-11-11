@@ -31,7 +31,7 @@ public static class DiscordHandler
                 Match match = Stargazers.StargazerRegex().Match(message.Content.FirstLine());
                 if (match.Success && reaction.Emote.Name is "👍" or "⭐")
                 {
-                    string result = Stargazers.AddStargazer(reaction.UserId,
+                    string result = Stargazers.AddStargazer((long)reaction.UserId,
                         reaction.User.Value.Mention, int.Parse(match.Groups[1].Value), true);
                     if (!string.IsNullOrEmpty(result)) await message.Channel.SendMessageAsync(result);
                 }
@@ -173,7 +173,7 @@ public static class DiscordHandler
         {
             DiscordContext context =
                 new DiscordContext(command.GuildId is null ? EventType.DirectMessage : EventType.GroupMessage,
-                    command.User.GlobalName, command.User.Id, command);
+                    command.User.GlobalName, (long)command.User.Id, command);
 
             if (!Commands.TryGetCommand(Platform.Discord, command.CommandName, out Command? botCommand))
             {
@@ -182,7 +182,7 @@ public static class DiscordHandler
             }
 
             if (await Commands.CheckBlacklist(context, command.CommandName)) return;
-            await Commands.CheckPenalty(context, command.User.Id);
+            await Commands.CheckPenalty(context, (long)command.User.Id);
 
             IReadOnlyCollection<SocketSlashCommandDataOption> options = command.Data.Options;
             MessageChain arg = [];
@@ -192,7 +192,7 @@ public static class DiscordHandler
                 switch (option.Type)
                 {
                     case ApplicationCommandOptionType.User:
-                        arg.Add(new PingMessageEntity(((IUser)option.Value).Id));
+                        arg.Add(new PingMessageEntity((long)((IUser)option.Value).Id));
                         break;
                     default:
                         arg.Add(new TextMessageEntity(option.Value.ToString()!));

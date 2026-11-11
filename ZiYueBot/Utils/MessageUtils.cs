@@ -35,7 +35,7 @@ public static partial class MessageUtils
         builder.Append(text);
         foreach (ValueMatch match in DiscordPingRegex().EnumerateMatches(text))
         {
-            ulong userId = ulong.Parse(text.AsSpan().Slice(match.Index + 2, match.Length - 3));
+            long userId = long.Parse(text.AsSpan().Slice(match.Index + 2, match.Length - 3));
             string userName = context is null
                 ? "{ping=" + userId + "}"
                 : context.FetchUserName(userId).GetAwaiter().GetResult();

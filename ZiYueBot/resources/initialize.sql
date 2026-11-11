@@ -184,3 +184,13 @@ CREATE TABLE IF NOT EXISTS sudo_logs
     command  text                                  not null,
     result   ENUM ('success', 'failed', 'invalid') not null
 ) CHARSET = utf8mb4;
+
+# OpenID 映射表（QQ 开放版）
+CREATE TABLE IF NOT EXISTS openid_mappings
+(
+    openid varchar(64)            not null,
+    type   enum ('user', 'group') not null,
+    id     bigint                 not null,
+    new    tinyint(1) default 1   not null,
+    constraint pk_openid_mappings primary key (openid, type)
+) CHARSET = utf8mb4;

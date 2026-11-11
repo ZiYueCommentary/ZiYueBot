@@ -1,7 +1,6 @@
 using System.Text;
 using System.Text.Json.Nodes;
 using log4net;
-using MySql.Data.MySqlClient;
 using ZiYueBot.Core;
 
 namespace ZiYueBot.General;
@@ -11,6 +10,7 @@ public class Chat : Command
     private static readonly ILog Logger = LogManager.GetLogger("对话");
     private static readonly string SystemPrompt;
     private static readonly string AprilSystemPrompt;
+    private static readonly HttpClient Client = new();
 
     static Chat()
     {
@@ -64,7 +64,6 @@ public class Chat : Command
         try
         {
             DateTime prev = DateTime.Now;
-            using HttpClient client = new HttpClient();
             using HttpRequestMessage request =
                 new HttpRequestMessage(HttpMethod.Post, $"https://{ZiYueBot.Instance.Config.BailianApiEndpoint}/compatible-mode/v1/chat/completions");
             request.Headers.Add("Accept", "application/json");
@@ -99,7 +98,7 @@ public class Chat : Command
             using StringContent content =
                 new StringContent(jsonContent.ToJsonString(), Encoding.UTF8, "application/json");
             request.Content = content;
-            using HttpResponseMessage response = await client.SendAsync(request);
+            using HttpResponseMessage response = await Client.SendAsync(request);
             response.EnsureSuccessStatusCode();
             JsonNode? result = await JsonNode.ParseAsync(await response.Content.ReadAsStreamAsync());
 

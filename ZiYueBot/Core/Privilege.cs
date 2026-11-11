@@ -18,7 +18,7 @@ public enum Privilege : long
 
 public static class Privileged
 {
-    public static long GetPrivilege(ulong userId)
+    public static long GetPrivilege(long userId)
     {
         using MySqlCommand command = new MySqlCommand($"SELECT * FROM privileges WHERE userid = {userId}",
             ZiYueBot.Instance.ConnectDatabase());
@@ -26,7 +26,7 @@ public static class Privileged
         return reader.Read() ? reader.GetInt64("flags") : 0;
     }
 
-    public static bool HasPrivilege(ulong userId, Privilege privileges)
+    public static bool HasPrivilege(long userId, Privilege privileges)
     {
         long privileged = GetPrivilege(userId);
         return (privileged & (long)privileges) != 0;

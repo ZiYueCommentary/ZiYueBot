@@ -60,7 +60,7 @@ public class RemoveDriftbottle : Command
 
         bool privileged = Privileged.HasPrivilege(context.UserId, Privilege.RemoveDriftbottle);
 
-        if (reader.GetUInt64("userid") != context.UserId && !privileged)
+        if (reader.GetInt64("userid") != context.UserId && !privileged)
         {
             await context.SendMessage("该瓶子不是由你扔出的！");
             return;

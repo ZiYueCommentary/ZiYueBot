@@ -27,4 +27,6 @@ public struct Config
     public string AssetsUploadBucket { get; set; }
     public string AssetsUploadSecretId { get; set; }
     public string AssetsUploadSecretKey { get; set; }
+    public string QqPublicAppId { get; set; }
+    public string QqPublicAppSecret { get; set; }
 }

@@ -2,7 +2,8 @@ using log4net;
 using MySql.Data.MySqlClient;
 using ZiYueBot.Core;
 using ZiYueBot.Discord;
-using ZiYueBot.QQ;
+using ZiYueBot.QQ.Public;
+using ZiYueBot.QQ.Vanilla;
 
 namespace ZiYueBot.General;
 
@@ -76,7 +77,7 @@ public class Win : Command
         ]
     ];
 
-    private static WindWindow _windWindow = new WindWindow();
+    private static WindWindow _windWindow = new();
 
     private static int GetWinLevel(int score)
     {
@@ -117,15 +118,19 @@ public class Win : Command
 
         Logger.Info($"调用者：{context.UserName} ({context.UserId})");
 
-        ulong guildId = context.Platform == Platform.Discord
-            ? (ulong)((DiscordContext)context).Socket.GuildId!
-            : ((QqContext)context).SourceUni;
+        long guildId = context switch
+        {
+            DiscordContext discordContext => (long)discordContext.Socket.GuildId!,
+            QqVanillaContext qqVanillaContext => qqVanillaContext.SourceUni,
+            QqPublicContext qqPublicContext => await OpenIdMappings.MappingOpenId(qqPublicContext.SourceOpenId, OpenIdType.Group),
+            _ => throw new ArgumentOutOfRangeException(nameof(context), context, null)
+        };
 
         await GeneralWin(context, guildId);
         await TryCommonProsperity(context, guildId);
     }
 
-    private async Task GeneralWin(Context context, ulong guildId)
+    private async Task GeneralWin(Context context, long guildId)
     {
         await using MySqlConnection database = ZiYueBot.Instance.ConnectDatabase();
         await using MySqlCommand query = new MySqlCommand(
@@ -244,7 +249,7 @@ public class Win : Command
                                    """);
     }
 
-    private async Task TryCommonProsperity(Context context, ulong guildId)
+    private async Task TryCommonProsperity(Context context, long guildId)
     {
         await using MySqlCommand score = new MySqlCommand(
             $"SELECT * FROM win WHERE userid = {context.UserId} AND channel = {guildId} LIMIT 1",
@@ -287,7 +292,7 @@ public class Win : Command
                                    """);
     }
 
-    public async Task SeekWinningCouple(Context context, ulong guildId)
+    public async Task SeekWinningCouple(Context context, long guildId)
     {
         await using MySqlConnection database = ZiYueBot.Instance.ConnectDatabase();
         await using MySqlCommand query = new MySqlCommand(
