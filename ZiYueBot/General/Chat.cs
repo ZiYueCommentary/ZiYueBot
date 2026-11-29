@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json.Nodes;
 using log4net;
 using ZiYueBot.Core;
+using ZiYueBot.QQ.Public;
 
 namespace ZiYueBot.General;
 
@@ -43,6 +44,12 @@ public class Chat : Command
 
     public override async Task Invoke(Context context, MessageChain arg)
     {
+        if (context is QqPublicContext)
+        {
+            await context.SendMessage("开放版子悦机器暂不可使用该命令。");
+            return;
+        }
+        
         if (arg.IsEmpty())
         {
             await context.SendMessage("参数数量不足。使用“/help chat”查看命令用法。");
