@@ -14,21 +14,30 @@ public static class ApiManager
     private static int? _lastSequence;
     public static TimeSpan HeartbeatInterval { get; private set; } = TimeSpan.Zero;
     private static string _token = string.Empty;
+    private static DateTimeOffset _tokenExpiresAt = DateTimeOffset.MinValue;
     private static string _sessionId = string.Empty;
     private static readonly SemaphoreSlim ReconnectLock = new(1, 1);
+    private static readonly SemaphoreSlim TokenLock = new(1, 1);
     private static readonly ConcurrentQueue<JsonNode> BufferedDispatches = new();
     private static bool _heartbeatAcknowledged = true;
 
     public static async Task ConnectQqPublicAsync()
     {
-        await RefreshTokenAsync();
+        await RefreshTokenAsync(force: true);
         await ConnectGatewayAsync(resume: false);
         QqPublicHandler.Logger.Info("登录成功");
         _ = QqPublicHandler.Initialize();
     }
 
-    private static async Task RefreshTokenAsync()
+    private static async Task RefreshTokenAsync(bool force = false)
     {
+        if (!force && DateTimeOffset.UtcNow < _tokenExpiresAt - TimeSpan.FromMinutes(5)) return;
+
+        await TokenLock.WaitAsync();
+        try
+        {
+            if (!force && DateTimeOffset.UtcNow < _tokenExpiresAt - TimeSpan.FromMinutes(5)) return;
+
         using HttpRequestMessage request = new(HttpMethod.Post, "https://api.bot.qq.com/app/getAppAccessToken");
         request.Headers.Add("Accept", "application/json");
         var jsonContent = new JsonObject
@@ -42,7 +51,13 @@ public static class ApiManager
         response.EnsureSuccessStatusCode();
         var result = await JsonNode.ParseAsync(await response.Content.ReadAsStreamAsync());
         _token = result!["access_token"]!.GetValue<string>();
-
+        int expiresInSeconds = int.TryParse(result["expires_in"]?.ToString(), out int value) ? value : 7200;
+        _tokenExpiresAt = DateTimeOffset.UtcNow.AddSeconds(expiresInSeconds);
+        }
+        finally
+        {
+            TokenLock.Release();
+        }
     }
 
     private static async Task ConnectGatewayAsync(bool resume)
@@ -90,6 +105,8 @@ public static class ApiManager
         do
         {
             payload = await ReceiveWebSocketMessage();
+            if (payload["op"]?.GetValue<int>() == 9)
+                throw new WebSocketException("QQ 网关拒绝了会话恢复");
             if (payload["op"]?.GetValue<int>() == 0 &&
                 payload["t"]?.GetValue<string>() is not ("READY" or "RESUMED"))
                 BufferedDispatches.Enqueue(payload);
@@ -110,11 +127,9 @@ public static class ApiManager
             bool resume = tryResume && !string.IsNullOrEmpty(_sessionId);
             try
             {
-                if (!resume)
-                {
-                    BufferedDispatches.Clear();
-                    await RefreshTokenAsync();
-                }
+                // Gateway 与 WebSocket 鉴权都依赖 access token。重连时强制刷新，避免使用已过期 token。
+                await RefreshTokenAsync(force: true);
+                if (!resume) BufferedDispatches.Clear();
                 await ConnectGatewayAsync(resume);
                 QqPublicHandler.Logger.Info(resume ? "QQ 开放平台会话已恢复" : "QQ 开放平台已重新登录");
             }
@@ -122,7 +137,8 @@ public static class ApiManager
             {
                 _sessionId = string.Empty;
                 _lastSequence = null;
-                await RefreshTokenAsync();
+                BufferedDispatches.Clear();
+                await RefreshTokenAsync(force: true);
                 await ConnectGatewayAsync(resume: false);
                 QqPublicHandler.Logger.Info("QQ 开放平台会话已重新登录");
             }
@@ -197,6 +213,7 @@ public static class ApiManager
         byte[] buffer = ArrayPool<byte>.Shared.Rent(4096);
         try
         {
+            await RefreshTokenAsync();
             using HttpRequestMessage request = new(method, $"https://api.bot.qq.com{url}");
             request.Headers.Add("Accept", "application/json");
             request.Headers.Add("Authorization", $"QQBot {_token}");
