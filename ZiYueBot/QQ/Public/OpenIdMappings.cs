@@ -54,7 +54,7 @@ public static class OpenIdMappings
             if (await reader.ReadAsync()) return reader.GetInt64("id");
         }
         await using var insert = new MySqlCommand($"""
-                                       INSERT INTO openid_mappings (openid, type, id)
+                                       INSERT IGNORE INTO openid_mappings (openid, type, id)
                                        SELECT'{openId}', '{sqlType}', LEAST(COALESCE(MIN(id), 0) - 1, -1)
                                        FROM openid_mappings;
 

@@ -122,11 +122,6 @@ public abstract class QqPublicHandler
         }
     }
 
-    private static async Task RecordGroupInvoke(QqPublicContext context, string commandId)
-    {
-        await Command.UpdateGroupInvokeRecords(await ContextUtils.GetChannelId(context), commandId);
-    }
-
     private static async Task EventHandler(QqPublicContext context, JsonNode data)
     {
         try
@@ -177,8 +172,17 @@ public abstract class QqPublicHandler
             Command command = Commands.GetCommand(Platform.QqPublic, commandName)!;
             if (context.EventType == EventType.GroupMessage)
             {
-                RecordGroupInvoke(context, command.Id)
-                    .Forget(ex => Logger.Error("群聊命令调用记录更新失败", ex));
+                // 群 ID 映射需在命令执行前完成，避免与命令内部的映射并发插入同一 OpenID
+                try
+                {
+                    long groupId = await ContextUtils.GetChannelId(context);
+                    Command.UpdateGroupInvokeRecords(groupId, command.Id)
+                        .Forget(ex => Logger.Error("群聊命令调用记录更新失败", ex));
+                }
+                catch (Exception ex)
+                {
+                    Logger.Error("群聊命令调用记录更新失败", ex);
+                }
             }
 
             try
