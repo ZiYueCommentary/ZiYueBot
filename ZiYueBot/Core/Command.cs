@@ -49,4 +49,17 @@ public abstract class Command
                                                              """, connection);
         await command.ExecuteNonQueryAsync();
     }
+
+    /// <summary>
+    /// 更新数据库里的群聊命令调用记录。
+    /// </summary>
+    public static async Task UpdateGroupInvokeRecords(long groupId, string commandId)
+    {
+        await using MySqlConnection connection = ZiYueBot.Instance.ConnectDatabase();
+        await using MySqlCommand command = new MySqlCommand($"""
+                                                             INSERT INTO invoke_records_groups VALUE ({groupId}, '{commandId}', now(), now(), 1)
+                                                             ON DUPLICATE KEY UPDATE last_invoke = now(), invoke_count = invoke_count + 1
+                                                             """, connection);
+        await command.ExecuteNonQueryAsync();
+    }
 }

@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Text.Json.Nodes;
 using log4net;
 using ZiYueBot.Core;
+using ZiYueBot.Utils;
 
 namespace ZiYueBot.QQ.Public;
 
@@ -121,6 +122,11 @@ public abstract class QqPublicHandler
         }
     }
 
+    private static async Task RecordGroupInvoke(QqPublicContext context, string commandId)
+    {
+        await Command.UpdateGroupInvokeRecords(await ContextUtils.GetChannelId(context), commandId);
+    }
+
     private static async Task EventHandler(QqPublicContext context, JsonNode data)
     {
         try
@@ -168,9 +174,16 @@ public abstract class QqPublicHandler
             if (await Commands.CheckBlacklist(context, commandName)) return;
             await Commands.CheckPenalty(context, context.UserId);
 
+            Command command = Commands.GetCommand(Platform.QqPublic, commandName)!;
+            if (context.EventType == EventType.GroupMessage)
+            {
+                RecordGroupInvoke(context, command.Id)
+                    .Forget(ex => Logger.Error("群聊命令调用记录更新失败", ex));
+            }
+
             try
             {
-                await Commands.GetCommand(Platform.QqPublic, commandName)!.Invoke(context, chain);
+                await command.Invoke(context, chain);
             }
             catch (Exception ex)
             {

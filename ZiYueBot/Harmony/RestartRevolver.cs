@@ -32,7 +32,7 @@ public class RestartRevolver : Command
             return;
         }
 
-        long channelId = await StartRevolver.GetChannelId(context);
+        long channelId = await ContextUtils.GetChannelId(context);
 
         if (!RateLimit.TryPassRateLimit(Id, channelId, TimeSpan.FromSeconds(10)))
         {

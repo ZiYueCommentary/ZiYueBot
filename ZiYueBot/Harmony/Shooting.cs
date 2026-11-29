@@ -4,6 +4,7 @@ using ZiYueBot.Core;
 using ZiYueBot.Discord;
 using ZiYueBot.QQ;
 using ZiYueBot.QQ.Vanilla;
+using ZiYueBot.Utils;
 
 namespace ZiYueBot.Harmony;
 
@@ -40,7 +41,7 @@ public class Shooting : Command
             return;
         }
 
-        long channelId = await StartRevolver.GetChannelId(context);
+        long channelId = await ContextUtils.GetChannelId(context);
 
         if (!RateLimit.TryPassRateLimit(Id, channelId, TimeSpan.FromSeconds(3)))
         {

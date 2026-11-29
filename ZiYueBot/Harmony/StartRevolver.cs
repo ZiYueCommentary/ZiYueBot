@@ -6,6 +6,7 @@ using ZiYueBot.Discord;
 using ZiYueBot.QQ;
 using ZiYueBot.QQ.Public;
 using ZiYueBot.QQ.Vanilla;
+using ZiYueBot.Utils;
 
 namespace ZiYueBot.Harmony;
 
@@ -69,7 +70,7 @@ public class StartRevolver : Command
             return;
         }
 
-        long channelId = await GetChannelId(context);
+        long channelId = await ContextUtils.GetChannelId(context);
 
         if (!RateLimit.TryPassRateLimit(Id, channelId, TimeSpan.FromSeconds(30)))
         {
@@ -114,16 +115,5 @@ public class StartRevolver : Command
                 $"UPDATE revolver SET last_invoke = now(), {column} = {column} + 1 WHERE userid = {userId}",
                 connection);
         await update.ExecuteNonQueryAsync();
-    }
-
-    public static async Task<long> GetChannelId(Context context)
-    {
-        return context switch
-        {
-            DiscordContext discordContext=>(long)discordContext.Socket.ChannelId!,
-            QqVanillaContext qqVanillaContext => qqVanillaContext.SourceUni,
-            QqPublicContext qqPublicContext => await OpenIdMappings.MappingOpenId(qqPublicContext.SourceOpenId, OpenIdType.Group),
-            _ => throw new ArgumentOutOfRangeException(nameof(context), context, null)
-        };
     }
 }
