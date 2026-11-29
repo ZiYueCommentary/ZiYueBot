@@ -39,8 +39,41 @@ public abstract class QqPublicHandler
 
                 #endregion
 
-                JsonNode message = await pendingMessage;
+                JsonNode message;
+                try
+                {
+                    message = await pendingMessage;
+                }
+                catch (WebSocketException ex)
+                {
+                    Logger.Warn("QQ WebSocket 已断开，尝试恢复会话。", ex);
+                    pendingMessage = null;
+                    await ApiManager.ReconnectAsync();
+                    heartbeatTimer.Restart();
+                    continue;
+                }
+
                 pendingMessage = null;
+
+                int opcode = message["op"]?.GetValue<int>() ?? -1;
+                if (opcode == 11)
+                {
+                    ApiManager.MarkHeartbeatAcknowledged();
+                    continue;
+                }
+                if (opcode == 1)
+                {
+                    await ApiManager.SendHeartbeat();
+                    heartbeatTimer.Restart();
+                    continue;
+                }
+                if (opcode == 7 || opcode == 9)
+                {
+                    await ApiManager.ReconnectAsync(tryResume: opcode == 7);
+                    heartbeatTimer.Restart();
+                    continue;
+                }
+                if (opcode != 0) continue;
 
                 // Logger.Debug(message.ToJsonString());
 
@@ -70,6 +103,13 @@ public abstract class QqPublicHandler
                         break;
                     }
                 }
+            }
+            catch (WebSocketException ex)
+            {
+                Logger.Warn("QQ WebSocket 保活失败，尝试恢复会话。", ex);
+                pendingMessage = null;
+                await ApiManager.ReconnectAsync();
+                heartbeatTimer.Restart();
             }
             catch (NullReferenceException)
             {

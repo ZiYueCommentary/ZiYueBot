@@ -22,7 +22,7 @@ public class ZiYueBot
     public ClientWebSocket QqVanillaEvent { get; }
     public ClientWebSocket QqVanillaApi { get; }
     public uint QqVanillaUserId { get; private set; }
-    public ClientWebSocket QqPublic { get; }
+    public ClientWebSocket QqPublic { get; private set; }
     public DiscordSocketClient Discord { get; }
 
     public readonly Config Config;
@@ -133,6 +133,17 @@ public class ZiYueBot
     public Task ReconnectQqWebSocketAsync()
     {
         return ConnectQqVanillaAsync();
+    }
+
+    /// <summary>
+    /// ClientWebSocket closes permanently after a disconnect, so every QQ public-bot
+    /// reconnect must use a fresh instance.
+    /// </summary>
+    public ClientWebSocket ReplaceQqPublicWebSocket()
+    {
+        QqPublic.Dispose();
+        QqPublic = new ClientWebSocket();
+        return QqPublic;
     }
 
     public async Task StartAsync()
