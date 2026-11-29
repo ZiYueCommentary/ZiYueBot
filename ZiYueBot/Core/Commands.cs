@@ -97,7 +97,7 @@ public static class Commands
                                        您已被记过！
                                        时间：{reader.GetDateTime("created_at"):yyyy年MM月dd日}
                                        原因：{reader.GetString("reason")}
-                                       备注：{reader.GetString("remark") ?? "无"}
+                                       备注：{(reader.IsDBNull(8) ? reader.GetString("remark") : "无")}
                                        该消息只会出现一次。
                                        """);
             await using MySqlCommand update =
