@@ -176,9 +176,16 @@ public static class QqEvents
                 return;
             }
 
+            Command command = Commands.GetCommand(Platform.QqVanilla, commandName)!;
+            if (context.EventType == EventType.GroupMessage)
+            {
+                Command.UpdateGroupInvokeRecords(context.SourceUni, command.Id)
+                    .Forget(ex => Logger.Error("群聊命令调用记录更新失败", ex));
+            }
+
             try
             {
-                await Commands.GetCommand(Platform.QqVanilla, commandName)!.Invoke(context, chain);
+                await command.Invoke(context, chain);
             }
             catch (Exception ex)
             {

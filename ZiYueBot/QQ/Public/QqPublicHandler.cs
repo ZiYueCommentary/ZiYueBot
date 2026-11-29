@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Text.Json.Nodes;
 using log4net;
 using ZiYueBot.Core;
+using ZiYueBot.Utils;
 
 namespace ZiYueBot.QQ.Public;
 
@@ -168,9 +169,25 @@ public abstract class QqPublicHandler
             if (await Commands.CheckBlacklist(context, commandName)) return;
             await Commands.CheckPenalty(context, context.UserId);
 
+            Command command = Commands.GetCommand(Platform.QqPublic, commandName)!;
+            if (context.EventType == EventType.GroupMessage)
+            {
+                // 群 ID 映射需在命令执行前完成，避免与命令内部的映射并发插入同一 OpenID
+                try
+                {
+                    long groupId = await ContextUtils.GetChannelId(context);
+                    Command.UpdateGroupInvokeRecords(groupId, command.Id)
+                        .Forget(ex => Logger.Error("群聊命令调用记录更新失败", ex));
+                }
+                catch (Exception ex)
+                {
+                    Logger.Error("群聊命令调用记录更新失败", ex);
+                }
+            }
+
             try
             {
-                await Commands.GetCommand(Platform.QqPublic, commandName)!.Invoke(context, chain);
+                await command.Invoke(context, chain);
             }
             catch (Exception ex)
             {

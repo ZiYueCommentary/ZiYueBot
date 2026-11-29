@@ -128,6 +128,17 @@ CREATE TABLE IF NOT EXISTS invoke_records_general
     INDEX index_userid (userid)
 ) CHARSET = utf8mb4;
 
+CREATE TABLE IF NOT EXISTS invoke_records_groups
+(
+    group_id     bigint      not null,
+    command      varchar(50) not null,
+    first_invoke datetime    null,
+    last_invoke  datetime    null,
+    invoke_count int         null,
+    PRIMARY KEY (group_id, command),
+    INDEX index_group_id (group_id)
+) CHARSET = utf8mb4;
+
 # 俄罗斯轮盘
 CREATE TABLE IF NOT EXISTS revolver
 (
