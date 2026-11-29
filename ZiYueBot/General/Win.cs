@@ -166,19 +166,13 @@ public class Win : Command
 
         if (targetedPovertyAlleviation) rate = (int)Math.Ceiling(rate * 1.5);
 
-        MySqlCommand insert;
-        if (hasRecord)
-        {
-            insert = new MySqlCommand(
+        await using MySqlCommand insert = hasRecord
+            ? new MySqlCommand(
                 "UPDATE win SET date = current_date(), username = @userName, score = @rate, prospered = false WHERE userid = @userId AND channel = @channel",
-                database);
-        }
-        else
-        {
-            insert = new MySqlCommand(
+                database)
+            : new MySqlCommand(
                 "INSERT INTO win(userid, username, channel, date, score) VALUES(@userId, @userName, @channel, current_date(), @rate)",
                 database);
-        }
 
         insert.Parameters.AddWithValue("@userName", context.UserName);
         insert.Parameters.AddWithValue("@rate", rate);
@@ -212,7 +206,7 @@ public class Win : Command
         recordsInsertStatement += $" WHERE userid = {context.UserId} AND channel = {guildId}";
 
         await using MySqlCommand recordsInsert =
-            new MySqlCommand(recordsInsertStatement, ZiYueBot.Instance.ConnectDatabase());
+            new MySqlCommand(recordsInsertStatement, database);
         recordsInsert.ExecuteNonQuery();
 
         _ = UpdateInvokeRecords(context.UserId); // 保证每天只计一次
@@ -251,39 +245,48 @@ public class Win : Command
 
     private async Task TryCommonProsperity(Context context, long guildId)
     {
+        await using MySqlConnection database = ZiYueBot.Instance.ConnectDatabase();
         await using MySqlCommand score = new MySqlCommand(
             $"SELECT * FROM win WHERE userid = {context.UserId} AND channel = {guildId} LIMIT 1",
-            ZiYueBot.Instance.ConnectDatabase()
+            database
         );
-        await using MySqlDataReader scoreReader = score.ExecuteReader();
-
-        if (!scoreReader.Read() || scoreReader.GetBoolean("prospered")) return;
-
-        int oldRate = scoreReader.GetInt16("score");
+        int oldRate;
+        await using (MySqlDataReader scoreReader = score.ExecuteReader())
+        {
+            if (!scoreReader.Read() || scoreReader.GetBoolean("prospered")) return;
+            oldRate = scoreReader.GetInt16("score");
+        }
         if (GetWinLevel(oldRate) > 2) return;
 
         await using MySqlCommand query = new MySqlCommand(
             $"SELECT * FROM win WHERE userid != {context.UserId} AND channel = {guildId} AND date = current_date() ORDER BY score DESC LIMIT 1",
-            ZiYueBot.Instance.ConnectDatabase()
+            database
         );
-        await using MySqlDataReader queryReader = query.ExecuteReader();
-        if (!queryReader.Read()) return;
-        if (GetWinLevel(queryReader.GetInt16("score")) < 3)
+        int otherRate;
+        long otherUserId;
+        string user;
+        await using (MySqlDataReader queryReader = query.ExecuteReader())
+        {
+            if (!queryReader.Read()) return;
+            otherRate = queryReader.GetInt16("score");
+            otherUserId = queryReader.GetInt64("userid");
+            user = queryReader.GetString("username");
+        }
+        if (GetWinLevel(otherRate) < 3)
         {
             await context.SendMessage("最赢者不够努力，赢级尚未达到大赢，无力帮扶。");
             return;
         }
 
-        int rate = (int)Math.Ceiling((double)(oldRate + queryReader.GetInt16("score")) / 2);
-        string user = queryReader.GetString("username");
+        int rate = (int)Math.Ceiling((double)(oldRate + otherRate) / 2);
         await using MySqlCommand update = new MySqlCommand(
             $"UPDATE win SET score = {rate}, miniWinDays = 0, prospered = true, prosperity_days = prosperity_days + 1 WHERE userid = {context.UserId} AND channel = {guildId}",
-            ZiYueBot.Instance.ConnectDatabase()
+            database
         );
         update.ExecuteNonQuery();
         await using MySqlCommand updateHelperQuery = new MySqlCommand(
-            $"UPDATE win SET prosperity_other_days = prosperity_other_days + 1 WHERE userid = {queryReader.GetInt64("userid")} AND channel = {guildId}",
-            ZiYueBot.Instance.ConnectDatabase());
+            $"UPDATE win SET prosperity_other_days = prosperity_other_days + 1 WHERE userid = {otherUserId} AND channel = {guildId}",
+            database);
         updateHelperQuery.ExecuteNonQuery();
 
         await context.SendMessage($"""
@@ -301,14 +304,22 @@ public class Win : Command
              SELECT * FROM win WHERE userid != {context.UserId} AND channel = {guildId} AND score + @rate = 99 AND date = current_date() LIMIT 1;
              """, database
         );
-        await using MySqlDataReader reader = query.ExecuteReader();
-        if (!reader.Read()) return;
+        long partnerId;
+        string partnerName;
+        await using (MySqlDataReader reader = query.ExecuteReader())
+        {
+            if (!reader.Read()) return;
+            partnerId = reader.GetInt64("userid");
+            partnerName = reader.GetString("username");
+        }
         await using MySqlCommand recordsUpdateQuery =
             new MySqlCommand(
-                $"UPDATE win SET couple_win_days = couple_win_days + 1 WHERE (userid = {context.UserId} OR userid = {reader.GetInt64("userid")}) AND channel = {guildId}");
+                $"UPDATE win SET couple_win_days = couple_win_days + 1 WHERE (userid = {context.UserId} OR userid = {partnerId}) AND channel = {guildId}",
+                database);
+        await recordsUpdateQuery.ExecuteNonQueryAsync();
 
         await context.SendMessage($"""
-                                   恭喜 {context.UserName} 与 {reader.GetString("username")} 的赢级之和达到 99，实现心心相 win！
+                                   恭喜 {context.UserName} 与 {partnerName} 的赢级之和达到 99，实现心心相 win！
                                    愿你们永结同心，在未来的日子里风雨同舟、携手共赢！
                                    """);
         await context.SendMessage([

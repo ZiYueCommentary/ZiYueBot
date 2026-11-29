@@ -57,10 +57,11 @@ public class Shooting : Command
 
         _ = StartRevolver.UpdateRevolverRecords(context.UserId,
             ping.UserId == context.UserId ? "shooting_self_count" : "shooting_other_count");
+        await using MySqlConnection connection = ZiYueBot.Instance.ConnectDatabase();
         await using MySqlCommand update =
             new MySqlCommand(
                 $"UPDATE revolver SET being_shot = being_shot + 1 WHERE userid = {ping.UserId}",
-                ZiYueBot.Instance.ConnectDatabase());
+                connection);
         await update.ExecuteNonQueryAsync();
 
         if (round.ChamberIndex == round.BulletPos || (DateTime.Today.Month == 4 && DateTime.Today.Day == 1))

@@ -51,10 +51,11 @@ public class PublicPenalty : Command
             : ((DiscordContext)context).Socket.GuildId!.Value;
         arg.RemoveAt(0);
         string reason = arg.ToString(context).Trim();
+        await using MySqlConnection connection = ZiYueBot.Instance.ConnectDatabase();
         await using MySqlCommand command =
             new MySqlCommand(
                 $"INSERT INTO penalty_public(userid, channel_id, created_at, created_by, reason) VALUE({targetUserId}, {channelId}, now(), {context.UserId}, @reason)",
-                ZiYueBot.Instance.ConnectDatabase());
+                connection);
         command.Parameters.AddWithValue("@reason", reason);
         command.ExecuteNonQuery();
         await context.SendMessage("记录完毕！");

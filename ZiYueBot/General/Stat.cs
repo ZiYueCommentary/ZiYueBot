@@ -33,6 +33,7 @@ public class Stat : Command
 
         Logger.Info($"调用者：{context.UserName} ({context.UserId})");
         _ = UpdateInvokeRecords(context.UserId);
+        await using MySqlConnection connection = ZiYueBot.Instance.ConnectDatabase();
 
         // 云瓶
         string? driftbottlesStat = null;
@@ -41,7 +42,7 @@ public class Stat : Command
                                                                    (SELECT COALESCE(SUM(views), 0) FROM driftbottles WHERE userid = {context.UserId}) AS total_views,
                                                                    (SELECT MAX(id) FROM driftbottles)                                         AS last_bottle_id
                                                             """,
-                         ZiYueBot.Instance.ConnectDatabase()))
+                         connection))
         {
             await using MySqlDataReader reader = query.ExecuteReader();
             if (reader.Read())
@@ -60,7 +61,7 @@ public class Stat : Command
                                                                 (SELECT COUNT(*) FROM driftbottles WHERE userid = {context.UserId} AND created >= current_date() - INTERVAL 7 DAY) AS your_new_bottles,
                                                                 (SELECT COUNT(*) FROM driftbottles WHERE created >= CURRENT_DATE - INTERVAL 7 DAY) AS new_bottles;
                                                             """,
-                         ZiYueBot.Instance.ConnectDatabase()))
+                         connection))
         {
             await using MySqlDataReader reader = query.ExecuteReader();
             if (reader.Read())
@@ -77,7 +78,7 @@ public class Stat : Command
         string? sponsorStatus = null;
         await using (MySqlCommand query = new MySqlCommand(
                          $"SELECT * FROM sponsors WHERE userid = {context.UserId} LIMIT 1",
-                         ZiYueBot.Instance.ConnectDatabase()))
+                         connection))
         {
             await using MySqlDataReader reader = query.ExecuteReader();
             if (reader.Read())
@@ -98,7 +99,7 @@ public class Stat : Command
         // 俄罗斯轮盘
         string? revolverStat = null;
         await using (MySqlCommand query = new MySqlCommand($"SELECT * FROM revolver WHERE userid = {context.UserId}",
-                         ZiYueBot.Instance.ConnectDatabase()))
+                         connection))
         {
             await using MySqlDataReader reader = query.ExecuteReader();
             if (reader.Read())
@@ -119,7 +120,7 @@ public class Stat : Command
         string? blacklists = null;
         await using (MySqlCommand query = new MySqlCommand(
                          $"SELECT * FROM blacklists WHERE userid = {context.UserId}",
-                         ZiYueBot.Instance.ConnectDatabase()))
+                         connection))
         {
             await using MySqlDataReader reader = query.ExecuteReader();
             if (reader.Read())
@@ -138,7 +139,7 @@ public class Stat : Command
         string? penalty = null;
         await using (MySqlCommand query = new MySqlCommand(
                          $"SELECT (SELECT COUNT(*) FROM penalty WHERE userid = {context.UserId} AND removed = false) AS penalties",
-                         ZiYueBot.Instance.ConnectDatabase()))
+                         connection))
         {
             await using MySqlDataReader reader = query.ExecuteReader();
             if (reader.Read())

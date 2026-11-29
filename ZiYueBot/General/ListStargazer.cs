@@ -27,9 +27,10 @@ public class ListStargazer : Command
         Logger.Info($"调用者：{context.UserName} ({context.UserId})");
         _ = UpdateInvokeRecords(context.UserId);
 
+        await using MySqlConnection connection = ZiYueBot.Instance.ConnectDatabase();
         await using MySqlCommand query = new MySqlCommand(
             $"SELECT * FROM stargazers WHERE userid = {context.UserId} AND removed = false",
-            ZiYueBot.Instance.ConnectDatabase());
+            connection);
         await using MySqlDataReader reader = query.ExecuteReader();
         string result = $"{context.UserName} 的星标云瓶列表：\n";
         int count = 0;

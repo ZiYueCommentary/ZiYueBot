@@ -35,25 +35,29 @@ public class ListDriftbottle : Command
         Logger.Info($"调用者：{context.UserName} ({context.UserId})");
         _ = UpdateInvokeRecords(context.UserId);
 
-        await using MySqlCommand bottleCountCommand =
-            new MySqlCommand(
-                $"SELECT COUNT(*) AS bottles FROM driftbottles WHERE userid = {context.UserId} AND pickable = true",
-                ZiYueBot.Instance.ConnectDatabase());
-        await using MySqlDataReader bottleCountReader = bottleCountCommand.ExecuteReader();
-        bottleCountReader.Read();
-        int bottleCount = bottleCountReader.GetInt32("bottles");
+        int bottleCount;
+        await using (MySqlConnection countConnection = ZiYueBot.Instance.ConnectDatabase())
+        await using (MySqlCommand bottleCountCommand = new MySqlCommand(
+                         $"SELECT COUNT(*) AS bottles FROM driftbottles WHERE userid = {context.UserId} AND pickable = true",
+                         countConnection))
+        await using (MySqlDataReader bottleCountReader = bottleCountCommand.ExecuteReader())
+        {
+            bottleCountReader.Read();
+            bottleCount = bottleCountReader.GetInt32("bottles");
+        }
         if (bottleCount == 0)
         {
             await context.SendMessage("没有属于你的瓶子！");
             return;
         }
+        await using MySqlConnection connection = ZiYueBot.Instance.ConnectDatabase();
         await using MySqlCommand bottlesCommand = new MySqlCommand(
             $"""
              SELECT d.id,d.created,d.views,IFNULL(s.star_count, 0) AS star_count FROM driftbottles AS d
                       LEFT JOIN (SELECT bottle_id, COUNT(*) AS star_count FROM stargazers WHERE removed = 0 GROUP BY bottle_id) AS s 
                           ON s.bottle_id = d.id WHERE d.userid = {context.UserId} AND pickable = TRUE
              """ + (bottleCount > 50 ? " ORDER BY views DESC LIMIT 50;" : " ORDER BY d.id;"),
-            ZiYueBot.Instance.ConnectDatabase()
+            connection
         );
         await using MySqlDataReader bottlesReader = bottlesCommand.ExecuteReader();
         string result = $"{context.UserName} 的云瓶列表{(bottleCount <= 50 ? "" : "（按浏览量排序）")}：\n";

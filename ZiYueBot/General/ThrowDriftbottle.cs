@@ -64,13 +64,14 @@ public class ThrowDriftbottle : Command
 
         bool privileged = Privileged.HasPrivilege(context.UserId, Privilege.BypassDriftbottleQueue);
 
+        await using MySqlConnection connection = ZiYueBot.Instance.ConnectDatabase();
         await using MySqlCommand command =
             new MySqlCommand(
                 $"""
                  INSERT INTO {(privileged ? "driftbottles" : " driftbottles_queue")}(userid, username, created, content) 
                  VALUE (@userid, @username, now(), @content)
                  """,
-                ZiYueBot.Instance.ConnectDatabase());
+                connection);
         command.Parameters.AddWithValue("@userid", context.UserId);
         command.Parameters.AddWithValue("@username", context.UserName);
         command.Parameters.AddWithValue("@content", arg.DatabaseFriendly(context));

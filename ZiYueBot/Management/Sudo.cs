@@ -45,9 +45,10 @@ public class Sudo : Command
 
     protected static async Task WriteLog(long userId, string command, Result result)
     {
+        await using MySqlConnection connection = ZiYueBot.Instance.ConnectDatabase();
         await using MySqlCommand query = new MySqlCommand(
             $"INSERT INTO sudo_logs VALUE(now(), {userId}, @command, '{result:G}')",
-            ZiYueBot.Instance.ConnectDatabase());
+            connection);
         query.Parameters.AddWithValue("@command", command);
         await query.ExecuteNonQueryAsync();
     }

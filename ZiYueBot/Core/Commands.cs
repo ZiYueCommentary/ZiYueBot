@@ -87,24 +87,30 @@ public static class Commands
 
     public static async Task CheckPenalty(Context context, long userId)
     {
-        await using MySqlCommand sqlCommand = new MySqlCommand(
-            $"SELECT * FROM penalty WHERE userid = {userId} AND removed = false AND already_read = false",
-            ZiYueBot.Instance.ConnectDatabase());
-        await using MySqlDataReader reader = sqlCommand.ExecuteReader();
-        if (reader.Read())
+        int? penaltyId = null;
+        string? notice = null;
+        await using (MySqlConnection connection = ZiYueBot.Instance.ConnectDatabase())
+        await using (MySqlCommand sqlCommand = new MySqlCommand(
+                         $"SELECT * FROM penalty WHERE userid = {userId} AND removed = false AND already_read = false",
+                         connection))
+        await using (MySqlDataReader reader = sqlCommand.ExecuteReader())
         {
-            await context.SendMessage($"""
-                                       您已被记过！
-                                       时间：{reader.GetDateTime("created_at"):yyyy年MM月dd日}
-                                       原因：{reader.GetString("reason")}
-                                       备注：{(reader.IsDBNull(8) ? reader.GetString("remark") : "无")}
-                                       该消息只会出现一次。
-                                       """);
-            await using MySqlCommand update =
-                new MySqlCommand($"UPDATE penalty SET already_read = true WHERE id = {reader.GetInt32("id")}",
-                    ZiYueBot.Instance.ConnectDatabase());
-            await update.ExecuteNonQueryAsync();
+            if (!reader.Read()) return;
+            penaltyId = reader.GetInt32("id");
+            notice = $"""
+                      您已被记过！
+                      时间：{reader.GetDateTime("created_at"):yyyy年MM月dd日}
+                      原因：{reader.GetString("reason")}
+                      备注：{(reader.IsDBNull(reader.GetOrdinal("remark")) ? "无" : reader.GetString("remark"))}
+                      该消息只会出现一次。
+                      """;
         }
+
+        await context.SendMessage(notice!);
+        await using MySqlConnection updateConnection = ZiYueBot.Instance.ConnectDatabase();
+        await using MySqlCommand update = new MySqlCommand(
+            $"UPDATE penalty SET already_read = true WHERE id = {penaltyId}", updateConnection);
+        await update.ExecuteNonQueryAsync();
     }
 
     /// <summary>

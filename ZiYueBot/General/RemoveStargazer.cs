@@ -30,9 +30,10 @@ public class RemoveStargazer : Command
         Logger.Info($"调用者：{context.UserName} ({context.UserId})");
         _ = UpdateInvokeRecords(context.UserId);
 
+        await using MySqlConnection connection = ZiYueBot.Instance.ConnectDatabase();
         await using MySqlCommand command = new MySqlCommand(
             $"UPDATE stargazers SET removed = true WHERE userid = {context.UserId} AND bottle_id = {id}",
-            ZiYueBot.Instance.ConnectDatabase());
+            connection);
         await context.SendMessage($"{id} 号云瓶的星标已删除！");
     }
 }

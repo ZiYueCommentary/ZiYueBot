@@ -42,9 +42,10 @@ public class FetchPenalty : Command
         ulong channelId = context is QqVanillaContext qq ? qq.SourceUni : ((DiscordContext)context).Socket.GuildId!.Value;
         int penaltyCount = 0;
         string penalty = "\n";
+        await using (MySqlConnection connection = ZiYueBot.Instance.ConnectDatabase())
         await using (MySqlCommand query = new MySqlCommand(
                          $"SELECT * FROM penalty WHERE userid = {userId} AND removed = false",
-                         ZiYueBot.Instance.ConnectDatabase()))
+                         connection))
         {
             await using MySqlDataReader reader = query.ExecuteReader();
             while (reader.Read())
@@ -58,9 +59,10 @@ public class FetchPenalty : Command
 
         int publicPenaltyCount = 0;
 
+        await using (MySqlConnection connection = ZiYueBot.Instance.ConnectDatabase())
         await using (MySqlCommand query = new MySqlCommand(
                          $"SELECT (SELECT COUNT(*) FROM penalty_public WHERE userid = {userId} AND channel_id = {channelId} AND removed = false) AS public_penalties",
-                         ZiYueBot.Instance.ConnectDatabase()))
+                         connection))
         {
             await using MySqlDataReader reader = query.ExecuteReader();
             while (reader.Read())
@@ -72,9 +74,10 @@ public class FetchPenalty : Command
         string publicPenalty = "\n";
         if (publicPenaltyCount <= 50)
         {
+            await using (MySqlConnection connection = ZiYueBot.Instance.ConnectDatabase())
             await using (MySqlCommand query = new MySqlCommand(
                              $"SELECT * FROM penalty_public WHERE userid = {userId} AND channel_id = {channelId} AND removed = false",
-                             ZiYueBot.Instance.ConnectDatabase()))
+                             connection))
             {
                 await using MySqlDataReader reader = query.ExecuteReader();
                 while (reader.Read())

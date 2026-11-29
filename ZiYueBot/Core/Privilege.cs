@@ -20,8 +20,9 @@ public static class Privileged
 {
     public static long GetPrivilege(long userId)
     {
+        using MySqlConnection connection = ZiYueBot.Instance.ConnectDatabase();
         using MySqlCommand command = new MySqlCommand($"SELECT * FROM privileges WHERE userid = {userId}",
-            ZiYueBot.Instance.ConnectDatabase());
+            connection);
         using MySqlDataReader reader = command.ExecuteReader();
         return reader.Read() ? reader.GetInt64("flags") : 0;
     }

@@ -47,10 +47,11 @@ public class ThrowStraitbottle : Command
         Logger.Info($"调用者：{context.UserName} ({context.UserId})，参数：{arg.Flatten()}");
         _ = UpdateInvokeRecords(context.UserId);
 
+        await using MySqlConnection connection = ZiYueBot.Instance.ConnectDatabase();
         await using MySqlCommand command =
             new MySqlCommand(
                 $"INSERT INTO straitbottles(userid, username, created, content, fromDiscord) VALUE (@userid, @username, now(), @content, {context.Platform == Platform.Discord})",
-                ZiYueBot.Instance.ConnectDatabase());
+                connection);
         command.Parameters.AddWithValue("@userid", context.UserId);
         command.Parameters.AddWithValue("@username", context.UserName);
         command.Parameters.AddWithValue("@content", arg.DatabaseFriendly(context));

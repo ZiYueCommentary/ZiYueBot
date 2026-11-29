@@ -48,7 +48,8 @@ public class Connect : Command
                 return;
             case QqVanillaContext vanillaContext when TryConsumeOtp(arg[0].ToString(context), out string? openId):
             {
-                MySqlCommand command = new($"""
+                await using MySqlConnection connection = ZiYueBot.Instance.ConnectDatabase();
+                await using MySqlCommand command = new($"""
                                             SET @old_id = NULL;
 
                                             UPDATE openid_mappings SET id = {vanillaContext.UserId} 
@@ -56,8 +57,8 @@ public class Connect : Command
                                             AND (@old_id := id) IS NOT NULL;
 
                                             SELECT @old_id AS old_id;
-                                            """, ZiYueBot.Instance.ConnectDatabase());
-                MySqlDataReader reader = command.ExecuteReader();
+                                            """, connection);
+                await using MySqlDataReader reader = command.ExecuteReader();
                 if (reader.Read())
                 {
                     await context.SendMessage("同步成功！");
