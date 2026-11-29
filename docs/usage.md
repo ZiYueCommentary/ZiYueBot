@@ -4,6 +4,11 @@ outline: deep
 
 # 使用 {#usage}
 
+## 拉入群聊 {#add}
+
+* QQ 开放版: https://bot.q.qq.com/s/x7GsWUNNLy
+* Discord: https://discord.com/oauth2/authorize?client_id=1189195615083704422
+
 ## 调用 {#invoke}
 
 调用子悦机器的消息应该以 `/` 或 `@子悦机器` 开头。当子悦机器遇到不存在的命令名时，将输出“未知命令”。

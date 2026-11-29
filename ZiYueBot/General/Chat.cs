@@ -119,7 +119,7 @@ public class Chat : Command
                 builder.Append("\n**内容过长，以下内容已被截断。**");
             }
 
-            await context.SendMessage(builder.ToString());
+            await context.SendMessage([new MarkdownMessageEntity(builder.ToString())]);
         }
         catch (TimeoutException)
         {

@@ -2,6 +2,7 @@ using System.CommandLine.Parsing;
 using log4net;
 using SkiaSharp;
 using ZiYueBot.Core;
+using ZiYueBot.QQ.Public;
 
 namespace ZiYueBot.Harmony;
 
@@ -28,6 +29,12 @@ public class BaLogo : Command
 
     public override async Task Invoke(Context context, MessageChain arg)
     {
+        if (context is QqPublicContext)
+        {
+            await context.SendMessage("开放版子悦机器暂不可使用该命令。");
+            return;
+        }
+        
         if (!arg.IsLiteralString())
         {
             await context.SendMessage("请输入纯文字参数。");

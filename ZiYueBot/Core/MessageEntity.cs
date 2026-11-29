@@ -99,6 +99,8 @@ public interface IMessageEntity
     public string ToString(Context? context);
 }
 
+public record MarkdownMessageEntity(string Text) : TextMessageEntity(Text);
+
 public partial record TextMessageEntity(string Text) : IMessageEntity
 {
     public MessageEntityType Type => MessageEntityType.Text;
