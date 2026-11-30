@@ -84,9 +84,9 @@ public abstract class QqPublicHandler
                         var userName = "[未知用户]";
                         try
                         {
-                            var userInfo = await ApiManager.SendApiRequest($"/v2/users/{userOpenId}",
+                            var userInfo = await ApiManager.SendApiRequest($"/v2/users/{userOpenId}/info",
                                 new JsonObject(), HttpMethod.Get);
-                            var nick = userInfo["nick"]?.GetValue<string>();
+                            var nick = userInfo["username"]?.GetValue<string>();
                             if (!string.IsNullOrWhiteSpace(nick)) userName = nick;
                         }
                         catch (Exception ex)
