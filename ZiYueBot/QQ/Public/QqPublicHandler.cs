@@ -81,10 +81,23 @@ public abstract class QqPublicHandler
                     case "C2C_MESSAGE_CREATE":
                     {
                         var userOpenId = message["d"]!["author"]!["user_openid"]!.GetValue<string>();
+                        var userName = "[未知用户]";
+                        try
+                        {
+                            var userInfo = await ApiManager.SendApiRequest($"/v2/users/{userOpenId}",
+                                new JsonObject(), HttpMethod.Get);
+                            var nick = userInfo["nick"]?.GetValue<string>();
+                            if (!string.IsNullOrWhiteSpace(nick)) userName = nick;
+                        }
+                        catch (Exception ex)
+                        {
+                            Logger.Warn($"获取用户 {userOpenId} 的昵称失败。", ex);
+                        }
+
                         var context = new QqPublicContext(
                             EventType.DirectMessage, userOpenId, 
                             await OpenIdMappings.MappingOpenId(userOpenId, OpenIdType.User),
-                            "[未知用户]", // 私聊拿不到用户名
+                            userName,
                             userOpenId, message["d"]!["id"]!.GetValue<string>(), message["d"]!["mentions"]);
                         _ = EventHandler(context, message["d"]!);
                         break;
