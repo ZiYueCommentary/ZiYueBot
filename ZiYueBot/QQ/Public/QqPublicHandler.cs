@@ -87,10 +87,11 @@ public abstract class QqPublicHandler
                             EventType.DirectMessage, userOpenId, 
                             await OpenIdMappings.MappingOpenId(userOpenId, OpenIdType.User),
                             "[未知用户]", // 私聊拿不到用户名
-                            userOpenId, message["d"]!["mentions"]);
+                            userOpenId, message["d"]!["id"]!.GetValue<string>(), message["d"]!["mentions"]);
                         _ = EventHandler(context, message["d"]!);
                         break;
                     }
+                    case "GROUP_AT_MESSAGE_CREATE":
                     case "GROUP_MESSAGE_CREATE":
                     {
                         var userOpenId = message["d"]!["author"]!["member_openid"]!.GetValue<string>();
@@ -99,7 +100,7 @@ public abstract class QqPublicHandler
                             await OpenIdMappings.MappingOpenId(userOpenId, OpenIdType.User),
                             message["d"]!["author"]!["username"]!.GetValue<string>(),
                             message["d"]!["group_openid"]!.GetValue<string>(),
-                            message["d"]!["mentions"]);
+                            message["d"]!["id"]!.GetValue<string>(), message["d"]!["mentions"]);
                         _ = EventHandler(context, message["d"]!);
                         break;
                     }

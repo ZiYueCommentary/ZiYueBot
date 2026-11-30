@@ -10,6 +10,7 @@ public class QqPublicContext(
     long userId,
     string userName,
     string sourceOpenId,
+    string messageId,
     JsonNode? mentions) : Context
 {
     public override Platform Platform => Platform.QqPublic;
@@ -19,6 +20,7 @@ public class QqPublicContext(
     public string UserOpenId { get; } = userOpenId;
     public string SourceOpenId { get; } = sourceOpenId;
     public override bool HasChannelAdmin { get; internal set; }
+    public string MessageId { get; } = messageId;
     public readonly ReadOnlyDictionary<long, string> MentionedUserNames = InitializeMentionedUserNames(mentions);
 
     private static ReadOnlyDictionary<long, string> InitializeMentionedUserNames(JsonNode? mentions)
@@ -49,6 +51,7 @@ public class QqPublicContext(
         await ApiManager.SendApiRequest(url, new JsonObject
         {
             ["msg_type"] = 0,
+            ["msg_id"] = MessageId,
             ["content"] = chain.ToString(this)
         });
     }
