@@ -131,7 +131,7 @@ public static class ApiManager
                 await RefreshTokenAsync(force: true);
                 if (!resume) BufferedDispatches.Clear();
                 await ConnectGatewayAsync(resume);
-                QqPublicHandler.Logger.Info(resume ? "QQ 开放平台会话已恢复" : "QQ 开放平台已重新登录");
+                if (!resume) QqPublicHandler.Logger.Info("QQ 开放平台已重新登录");
             }
             catch when (resume)
             {

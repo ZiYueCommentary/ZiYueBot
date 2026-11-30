@@ -8,10 +8,6 @@ public static partial class Parser
 {
     public static string BotOpenId { get; set; } = string.Empty;
 
-    public static async Task InitializeUserNames(JsonNode? mentions)
-    {
-    }
-
     // 由于官方框架过于弱智，这里不解析图片，所以只有文字
     public static MessageChain ParseMessage(JsonNode data, out string? forwardMessage)
     {
