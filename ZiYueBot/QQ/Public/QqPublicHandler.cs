@@ -57,23 +57,21 @@ public abstract class QqPublicHandler
                 pendingMessage = null;
 
                 int opcode = message["op"]?.GetValue<int>() ?? -1;
-                if (opcode == 11)
+                switch (opcode)
                 {
-                    ApiManager.MarkHeartbeatAcknowledged();
-                    continue;
+                    case 11:
+                        ApiManager.MarkHeartbeatAcknowledged();
+                        continue;
+                    case 1:
+                        await ApiManager.SendHeartbeat();
+                        heartbeatTimer.Restart();
+                        continue;
+                    case 7 or 9:
+                        await ApiManager.ReconnectAsync(tryResume: opcode == 7);
+                        heartbeatTimer.Restart();
+                        continue;
                 }
-                if (opcode == 1)
-                {
-                    await ApiManager.SendHeartbeat();
-                    heartbeatTimer.Restart();
-                    continue;
-                }
-                if (opcode == 7 || opcode == 9)
-                {
-                    await ApiManager.ReconnectAsync(tryResume: opcode == 7);
-                    heartbeatTimer.Restart();
-                    continue;
-                }
+
                 if (opcode != 0) continue;
 
                 // Logger.Debug(message.ToJsonString());
@@ -91,8 +89,7 @@ public abstract class QqPublicHandler
                         _ = EventHandler(context, message["d"]!);
                         break;
                     }
-                    case "GROUP_AT_MESSAGE_CREATE":
-                    case "GROUP_MESSAGE_CREATE":
+                    case "GROUP_AT_MESSAGE_CREATE" or "GROUP_MESSAGE_CREATE":
                     {
                         var userOpenId = message["d"]!["author"]!["member_openid"]!.GetValue<string>();
                         var context = new QqPublicContext(
