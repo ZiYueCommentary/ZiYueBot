@@ -46,7 +46,7 @@ public class QqPublicContext(
             ["id"] = button.Id,
             ["render_data"] = new JsonObject
             {
-                ["label"] = button.Name,
+                ["label"] = $"{button.Emoji} {button.Name}",
                 ["style"] = 1
             },
             ["action"] = new JsonObject
@@ -56,7 +56,7 @@ public class QqPublicContext(
                 {
                     ["type"] = 2
                 },
-                ["data"] = $"{button.Emoji} {button.Command}",
+                ["data"] = button.Command,
                 ["enter"] = true
             }
         };
