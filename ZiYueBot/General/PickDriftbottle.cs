@@ -102,22 +102,25 @@ public class PickDriftbottle : Command
             return;
         }
 
+        id = reader.GetInt32("id");
         int stargazers = Stargazers.GetStargazerCount(id);
         string result = $"""
-                         你捞到了 {reader.GetInt32("id")} 号瓶子！
-                         来自：{reader.GetString("username")}
-                         日期：{reader.GetDateTime("created"):yyyy年MM月dd日}
+                         你捞到了 {id} 号瓶子！
+                         - 来自：{reader.GetString("username")}
+                         - 日期：{reader.GetDateTime("created"):yyyy年MM月dd日}
                          """ +
-                        (stargazers > 0 ? $"\n星标数：{stargazers}" : "") +
+                        (stargazers > 0 ? $"\n- 星标数：{stargazers}" : "") +
                         $"\n\n{reader.GetString("content")}";
 
         await using MySqlCommand addViews = new MySqlCommand(
-            $"UPDATE driftbottles SET views = views + 1 WHERE id = {reader.GetInt32("id")}",
+            $"UPDATE driftbottles SET views = views + 1 WHERE id = {id}",
             database);
         await reader.CloseAsync();
         addViews.ExecuteNonQuery();
 
-        await context.SendMessage(MessageChain.FromDatabase(result));
+        MessageChain chain = MessageChain.FromDatabase(result);
+        chain.Add(new ButtonMessageEntity("⭐", $"add_stargazer_{id}", "星标云瓶", $"/添加星标 {id}"));
+        await context.SendMessage(chain);
     }
 
     public override TimeSpan GetRateLimit(Context context)

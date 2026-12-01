@@ -18,6 +18,18 @@ public static class DiscordHandler
         ZiYueBot.Instance.Discord.Ready += OnReady;
         ZiYueBot.Instance.Discord.SlashCommandExecuted += OnSlashCommandExecuted;
         ZiYueBot.Instance.Discord.ReactionAdded += OnReactionAdded;
+        ZiYueBot.Instance.Discord.ButtonExecuted += OnButtonExecuted;
+    }
+
+    private static async Task OnButtonExecuted(SocketMessageComponent component)
+    {
+        string data = component.Data.CustomId;
+        if (data.StartsWith("/添加星标 "))
+        {
+            string response = Stargazers.AddStargazer(
+                (long)component.User.Id, component.User.GlobalName, int.Parse(data[6..]), false);
+            await component.RespondAsync(response);
+        }
     }
 
     private static async Task OnReactionAdded(Cacheable<IUserMessage, ulong> user,

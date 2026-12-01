@@ -24,7 +24,8 @@ public class AddStargazer : Command
             return;
         }
 
-        Stargazers.AddStargazer(context.UserId, context.UserName, int.Parse(arg.ToString(context)), false);
+        string result = Stargazers.AddStargazer(context.UserId, context.UserName, int.Parse(arg.ToString(context)), false);
+        await context.SendMessage(result);
     }
 
     public override TimeSpan GetRateLimit(Context context)

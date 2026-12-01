@@ -42,9 +42,14 @@ public class DiscordContext(EventType eventType, string userName, long userId, S
                     TextMessageEntity text => text.Text,
                     PingMessageEntity ping =>
                         $" {Socket.Channel.GetUserAsync((ulong)ping.UserId).GetAwaiter().GetResult().Mention} ",
-                    _ => throw new InvalidDataException()
+                    _ => message.ToString(this)
                 };
             });
+        ComponentBuilder? buttonBuilder = null;
+        if (messageChain.Last() is ButtonMessageEntity button)
+        {
+            buttonBuilder = new ComponentBuilder().WithButton(button.Name, button.Command, emote: new Emoji(button.Emoji));
+        }
 
         string textContent = string.Concat(text);
 
@@ -55,18 +60,18 @@ public class DiscordContext(EventType eventType, string userName, long userId, S
             if (imageArray.Length > 0)
             {
                 await Socket.DeferAsync();
-                await Socket.FollowupWithFilesAsync(imageArray, textContent);
+                await Socket.FollowupWithFilesAsync(imageArray, textContent, components: buttonBuilder?.Build());
             }
             else
             {
-                await Socket.RespondAsync(textContent);
+                await Socket.RespondAsync(textContent, components: buttonBuilder?.Build());
             }
 
             _firstInvoke = false;
             return;
         }
 
-        await Socket.Channel.SendFilesAsync(images, textContent);
+        await Socket.Channel.SendFilesAsync(images, textContent, components: buttonBuilder?.Build());
     }
 
     public override async Task<string> FetchUserName(long userId)

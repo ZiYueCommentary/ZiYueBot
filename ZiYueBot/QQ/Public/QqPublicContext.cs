@@ -39,21 +39,78 @@ public class QqPublicContext(
         return new ReadOnlyDictionary<long, string>(userNames);
     }
 
+    public JsonObject ButtonToJson(ButtonMessageEntity button)
+    {
+        return new JsonObject
+        {
+            ["id"] = button.Id,
+            ["render_data"] = new JsonObject
+            {
+                ["label"] = button.Name,
+                ["style"] = 1
+            },
+            ["action"] = new JsonObject
+            {
+                ["type"] = 2,
+                ["permission"] = new JsonObject
+                {
+                    ["type"] = 2
+                },
+                ["data"] = $"{button.Emoji} {button.Command}",
+                ["enter"] = true
+            }
+        };
+    }
+
     public override async Task SendMessage(MessageChain messageChain)
     {
         var url = $"/v2/{(EventType == EventType.DirectMessage ? "users" : "groups")}/{SourceOpenId}/messages";
         MessageChain chain =
         [
-            .. messageChain.Select(source => 
+            .. messageChain.Select(source =>
                     source is ImageMessageEntity ? new TextMessageEntity("[图片]") : source)
                 .ToList()
         ];
-        await ApiManager.SendApiRequest(url, new JsonObject
+        bool markdown = false;
+        JsonObject keyboard = new();
+        if (messageChain.Last() is ButtonMessageEntity button)
         {
-            ["msg_type"] = 0,
-            ["msg_id"] = MessageId,
-            ["content"] = chain.ToString(this)
-        });
+            markdown = true;
+            keyboard = new JsonObject
+            {
+                ["content"] = new JsonObject
+                {
+                    ["rows"] = new JsonArray
+                    {
+                        new JsonObject
+                        {
+                            ["buttons"] = new JsonArray
+                            {
+                                ButtonToJson(button)
+                            }
+                        }
+                    }
+                }
+            };
+        }
+
+        await ApiManager.SendApiRequest(url, markdown
+            ? new JsonObject
+            {
+                ["msg_type"] = 2,
+                ["msg_id"] = MessageId,
+                ["markdown"] = new JsonObject
+                {
+                    ["content"] = chain.ToString(this)
+                },
+                ["keyboard"] = keyboard
+            }
+            : new JsonObject
+            {
+                ["msg_type"] = 0,
+                ["msg_id"] = MessageId,
+                ["content"] = chain.ToString(this)
+            });
     }
 
     public override Task<string> FetchUserName(long userId)

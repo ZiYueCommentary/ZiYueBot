@@ -54,7 +54,7 @@ public static partial class Stargazers
                      """,
                     database);
             command.ExecuteNonQuery();
-            return $"{userName} 已星标 {bottleId} 号云瓶！对云瓶消息回应“点赞”图标即可星标~";
+            return $"{userName} 已星标 {bottleId} 号云瓶！" + (fromReaction ? "对云瓶消息回应“点赞”图标即可星标~" : "");
         }
     }
 

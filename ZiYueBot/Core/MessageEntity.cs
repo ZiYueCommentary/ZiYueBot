@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using ZiYueBot.Utils;
 
@@ -86,7 +87,8 @@ public enum MessageEntityType
 {
     Text,
     Image,
-    Ping
+    Ping,
+    Button
 }
 
 /// <summary>
@@ -100,6 +102,15 @@ public interface IMessageEntity
 }
 
 public record MarkdownMessageEntity(string Text) : TextMessageEntity(Text);
+
+public record ButtonMessageEntity(string Emoji, string Id, string Name, string Command) : IMessageEntity
+{
+    public MessageEntityType Type => MessageEntityType.Button;
+    public string ToString(Context? context)
+    {
+        return String.Empty;
+    }
+}
 
 public partial record TextMessageEntity(string Text) : IMessageEntity
 {
