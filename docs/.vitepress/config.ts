@@ -172,7 +172,8 @@ export default defineConfig({
 
         socialLinks: [
             {icon: 'github', link: 'https://github.com/ZiYueCommentary/ZiYueBot'},
-            {icon: 'bilibili', link: 'https://space.bilibili.com/383046501'}
+            {icon: 'bilibili', link: 'https://space.bilibili.com/383046501'},
+            {icon: 'qq', link: 'https://qm.qq.com/q/ygFLxCjuUi'}
         ],
 
         editLink: {
