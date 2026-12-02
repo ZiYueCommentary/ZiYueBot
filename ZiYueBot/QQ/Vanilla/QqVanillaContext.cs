@@ -44,25 +44,28 @@ public class QqVanillaContext(EventType eventType, string userName, long userId,
 
     public override async Task SendMessage(MessageChain messageChain)
     {
-        IEnumerable<JsonObject> array = messageChain.Select(message =>
-        {
-            return message.Type switch
+        IEnumerable<JsonObject> array = messageChain
+            .FindAll(message =>
+                message.Type is MessageEntityType.Text or MessageEntityType.Image or MessageEntityType.Ping)
+            .Select(message =>
             {
-                MessageEntityType.Text => new JsonObject
+                return message.Type switch
                 {
-                    ["type"] = "text", ["data"] = new JsonObject { ["text"] = ((TextMessageEntity)message).Text }
-                },
-                MessageEntityType.Image => new JsonObject
-                {
-                    ["type"] = "image", ["data"] = new JsonObject { ["file"] = ((ImageMessageEntity)message).Path }
-                },
-                MessageEntityType.Ping => new JsonObject
-                {
-                    ["type"] = "at", ["data"] = new JsonObject { ["qq"] = ((PingMessageEntity)message).UserId }
-                },
-                _ => throw new InvalidDataException("未知消息实体类型")
-            };
-        });
+                    MessageEntityType.Text => new JsonObject
+                    {
+                        ["type"] = "text", ["data"] = new JsonObject { ["text"] = ((TextMessageEntity)message).Text }
+                    },
+                    MessageEntityType.Image => new JsonObject
+                    {
+                        ["type"] = "image", ["data"] = new JsonObject { ["file"] = ((ImageMessageEntity)message).Path }
+                    },
+                    MessageEntityType.Ping => new JsonObject
+                    {
+                        ["type"] = "at", ["data"] = new JsonObject { ["qq"] = ((PingMessageEntity)message).UserId }
+                    },
+                    _ => throw new InvalidDataException("未知消息实体类型")
+                };
+            });
         Thread.Sleep(Random.Shared.Next(500, 1500));
         await SendApiRequest(new JsonObject
         {
